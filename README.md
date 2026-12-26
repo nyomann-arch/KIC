@@ -34,7 +34,9 @@ pembaruan Nihil massal, editor temuan, serta penghapusan baris dengan
 konfirmasi eksplisit dan badge referensi Sampel ER. Halaman
 `/print/konfirmasi` dapat menganalisis file Sampel ER `.xlsx`/`.csv` di browser
 sebelum menyimpan data khusus cabang auditor, serta mengunduh KKP `.xlsx`
-dengan 35 kolom resmi.
+dengan 35 kolom resmi. Pratinjau konfirmasi menyediakan filter status, tanggal
+tanda tangan, dan cetak/simpan PDF A4 landscape dengan metadata cabang serta
+empat blok tanda tangan.
 Middleware dinamai `proxy.ts` karena konvensi tersebut menggantikan
 `middleware.ts` pada Next.js 16.
 

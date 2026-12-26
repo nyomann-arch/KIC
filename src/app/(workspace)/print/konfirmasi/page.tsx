@@ -1,9 +1,10 @@
 import { ExportPanel } from "./export-panel";
+import { ConfirmationPreview } from "./confirmation-preview";
 
 export default function KonfirmasiPage() {
   return (
     <>
-      <section className="max-w-3xl">
+      <section className="max-w-3xl print:hidden">
         <p className="font-mono text-xs uppercase tracking-[0.16em] text-secondary">
           Dokumen resmi
         </p>
@@ -15,7 +16,10 @@ export default function KonfirmasiPage() {
           ke format Excel kantor.
         </p>
       </section>
-      <ExportPanel />
+      <div className="print:hidden">
+        <ExportPanel />
+      </div>
+      <ConfirmationPreview />
     </>
   );
 }

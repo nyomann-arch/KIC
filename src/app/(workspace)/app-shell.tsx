@@ -112,7 +112,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-outline-variant bg-surface">
+      <header className="border-b border-outline-variant bg-surface print:hidden">
         <div className="mx-auto flex min-h-20 max-w-7xl flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3 sm:px-8 lg:px-12">
           <Link
             href={`/kkp?periode=${encodeURIComponent(period)}`}
@@ -203,8 +203,10 @@ export function AppShell({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 sm:py-10 lg:px-12">
-        <MasterDataStatus />
+      <main className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 sm:py-10 lg:px-12 print:mx-0 print:max-w-none print:px-0 print:py-0">
+        <div className="print:hidden">
+          <MasterDataStatus />
+        </div>
         {children}
       </main>
     </div>
