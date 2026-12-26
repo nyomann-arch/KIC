@@ -20,6 +20,15 @@ npm run build
 python -m unittest discover -s tests -v
 ```
 
+Untuk mengaktifkan login, salin `.env.example` menjadi `.env.local`, lalu isi
+URL dan publishable key (atau anon key) dari proyek Supabase. Jangan gunakan
+service-role key pada aplikasi.
+
+Route selain `/login` dilindungi `src/proxy.ts`. Setelah akun auditor masuk,
+profil yang belum ada diarahkan ke `/settings`; form profil lengkap masuk
+Milestone 4. Middleware dinamai `proxy.ts` karena konvensi tersebut menggantikan
+`middleware.ts` pada Next.js 16.
+
 ## Fondasi Supabase (Milestone 2)
 
 1. Buat proyek Supabase Free Tier di region Singapore (`ap-southeast-1`), nonaktifkan **Allow new users to sign up**, lalu buat satu akun auditor secara manual.
