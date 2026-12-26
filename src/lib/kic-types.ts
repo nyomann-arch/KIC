@@ -93,3 +93,16 @@ export type KkpEntry = {
   created_at: string;
   updated_at: string;
 };
+
+export type ErSampleItem = {
+  id: string;
+  user_id: string;
+  import_id: string;
+  periode_bulan: string;
+  raw_kode_er: string;
+  kode_kontrol: string;
+  jenis_er_sumber: string | null;
+  kode_kantor: string;
+  temuan_er: number;
+  transaksi_er: number;
+};

@@ -25,13 +25,16 @@ URL dan publishable key (atau anon key) dari proyek Supabase. Jangan gunakan
 service-role key pada aplikasi.
 
 Route selain `/login` dilindungi `src/proxy.ts`. Setelah akun auditor masuk,
-profil yang belum ada diarahkan ke `/settings`; form profil lengkap masuk
-Milestone 4. Di halaman `/settings` auditor dapat mengedit profil cabang, mengelola
+profil yang belum ada diarahkan ke `/settings`. Di halaman `/settings` auditor
+dapat mengedit profil cabang, mengelola
 pegawai lokal, meninjau kamus kontrol/risiko/lookup, dan mengunduh backup JSON
 yang mencakup profil, master, kertas kerja, serta data Sampel ER milik akun.
 Halaman `/kkp` memuat checklist per bulan, pembuatan draf dari periode lalu,
 pembaruan Nihil massal, editor temuan, serta penghapusan baris dengan
-konfirmasi eksplisit.
+konfirmasi eksplisit dan badge referensi Sampel ER. Halaman
+`/print/konfirmasi` dapat menganalisis file Sampel ER `.xlsx`/`.csv` di browser
+sebelum menyimpan data khusus cabang auditor, serta mengunduh KKP `.xlsx`
+dengan 35 kolom resmi.
 Middleware dinamai `proxy.ts` karena konvensi tersebut menggantikan
 `middleware.ts` pada Next.js 16.
 

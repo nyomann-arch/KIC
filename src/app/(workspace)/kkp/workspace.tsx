@@ -27,6 +27,7 @@ import type {
   AuditorProfile,
   KkpEntry,
   KkpStatus,
+  ErSampleItem,
   MasterControl,
   MasterEmployee,
   MasterLookupOption,
@@ -162,6 +163,19 @@ async function loadEntries(period: string): Promise<KkpEntry[]> {
     .order("kode_kontrol")
     .order("nik_maker");
   if (error) throw new Error("Daftar kertas kerja gagal dimuat.");
+  return data;
+}
+
+async function loadErSamples(period: string): Promise<ErSampleItem[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("er_sample_items")
+    .select(
+      "id, user_id, import_id, periode_bulan, raw_kode_er, kode_kontrol, jenis_er_sumber, kode_kantor, temuan_er, transaksi_er",
+    )
+    .eq("periode_bulan", `${period}-01`)
+    .order("kode_kontrol");
+  if (error) throw new Error("Referensi Sampel ER gagal dimuat.");
   return data;
 }
 
@@ -925,7 +939,25 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
     retry: false,
     refetchOnWindowFocus: false,
   });
+  const erSamplesQuery = useQuery({
+    queryKey: ["er-samples", period],
+    queryFn: () => loadErSamples(period),
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
   const entries = entriesQuery.data ?? emptyEntries;
+  const erSamplesByCode = useMemo(
+    () =>
+      new Map(
+        (erSamplesQuery.data ?? []).map((item) => [
+          item.kode_kontrol,
+          item,
+        ]),
+      ),
+    [erSamplesQuery.data],
+  );
   const controls = masterData?.controls ?? emptyControls;
   const controlsByCode = useMemo(
     () => new Map(controls.map((control) => [control.kode, control])),
@@ -1157,6 +1189,15 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
           Supabase.
         </p>
       )}
+      {erSamplesQuery.error && (
+        <p
+          role="alert"
+          className="mt-5 rounded-md border border-error/30 bg-error-container px-4 py-3 text-sm text-on-error-container"
+        >
+          Referensi Sampel ER gagal dimuat. Periksa koneksi dan policy RLS
+          Supabase.
+        </p>
+      )}
 
       <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden border border-outline-variant bg-outline-variant sm:grid-cols-4">
         {statuses.map((status) => (
@@ -1298,6 +1339,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
             ) : filteredEntries.length ? (
               filteredEntries.map((entry) => {
                 const control = controlsByCode.get(entry.kode_kontrol);
+                const erSample = erSamplesByCode.get(entry.kode_kontrol);
                 const selectable =
                   entry.status === "Nihil" || entry.status === "N/A";
                 const checked = selectedIds.has(entry.id);
@@ -1332,6 +1374,19 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
                       <p className="mt-1 line-clamp-2 text-sm text-on-surface">
                         {control?.sub_proses ?? "Kontrol tidak ditemukan"}
                       </p>
+                      {erSample && (
+                        <p
+                          className={`mt-2 inline-flex rounded-sm px-2 py-1 font-mono text-[10px] ${
+                            erSample.temuan_er > 0 || erSample.transaksi_er > 0
+                              ? "bg-status-open-bg text-status-open-text"
+                              : "bg-surface-container text-on-surface-variant"
+                          }`}
+                          title={`Sampel ER ${erSample.jenis_er_sumber ?? ""}`.trim()}
+                        >
+                          ER Alert: {erSample.temuan_er} temuan |{" "}
+                          {erSample.transaksi_er} transaksi
+                        </p>
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       <p>{entry.nama_maker || "Belum diisi"}</p>
