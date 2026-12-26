@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { SignOutButton } from "./sign-out-button";
 import { useMasterData } from "./providers";
@@ -77,23 +77,24 @@ export function AppShell({
   initialPeriod,
 }: AppShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [period, setPeriod] = useState(initialPeriod);
-
-  const periods = Array.from({ length: 6 }, (_, index) => {
-    const date = new Date(`${initialPeriod}-01T00:00:00Z`);
-    date.setUTCMonth(date.getUTCMonth() - index);
-    return date.toISOString().slice(0, 7);
-  });
+  const requestedPeriod = searchParams.get("periode");
+  const period =
+    requestedPeriod && /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedPeriod)
+      ? requestedPeriod
+      : initialPeriod;
 
   function renderNavigation(mobile = false) {
     return navigation.map(({ href, label, Icon }) => {
       const isActive =
         pathname === href || (href !== "/kkp" && pathname.startsWith(`${href}/`));
+      const destination = new URLSearchParams({ periode: period });
       return (
         <Link
           key={href}
-          href={href}
+          href={`${href}?${destination.toString()}`}
           onClick={() => setIsMenuOpen(false)}
           aria-current={isActive ? "page" : undefined}
           className={`inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
@@ -114,7 +115,7 @@ export function AppShell({
       <header className="border-b border-outline-variant bg-surface">
         <div className="mx-auto flex min-h-20 max-w-7xl flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3 sm:px-8 lg:px-12">
           <Link
-            href="/kkp"
+            href={`/kkp?periode=${encodeURIComponent(period)}`}
             className="flex shrink-0 items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
           >
             <Image
@@ -140,18 +141,20 @@ export function AppShell({
             <label className="flex items-center gap-2 text-xs text-on-surface-variant">
               <CalendarDays aria-hidden="true" size={15} />
               <span className="hidden xl:inline">Periode</span>
-              <select
+              <input
+                type="month"
                 aria-label="Periode pemeriksaan"
                 value={period}
-                onChange={(event) => setPeriod(event.target.value)}
+                onChange={(event) => {
+                  const nextPeriod = event.target.value;
+                  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(nextPeriod)) {
+                    const params = new URLSearchParams(window.location.search);
+                    params.set("periode", nextPeriod);
+                    router.push(`${pathname}?${params.toString()}`);
+                  }
+                }}
                 className="min-h-10 rounded-md border border-outline-variant bg-surface-container-lowest px-2 font-mono text-xs text-on-surface outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
-              >
-                {periods.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
+              />
             </label>
 
             <button

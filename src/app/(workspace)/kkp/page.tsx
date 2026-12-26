@@ -1,16 +1,45 @@
-export default function KertasKerjaPage() {
+import { Suspense } from "react";
+import { KertasKerjaWorkspace } from "./workspace";
+
+type PageProps = {
+  searchParams: Promise<{ periode?: string | string[] }>;
+};
+
+function currentJakartaMonth() {
+  const parts = new Intl.DateTimeFormat("en", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+  })
+    .formatToParts(new Date())
+    .reduce<Record<string, string>>((values, part) => {
+      if (part.type === "year" || part.type === "month") {
+        values[part.type] = part.value;
+      }
+      return values;
+    }, {});
+  return `${parts.year}-${parts.month}`;
+}
+
+export default async function KertasKerjaPage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const requestedPeriod = Array.isArray(params.periode)
+    ? params.periode[0]
+    : params.periode;
+  const period =
+    requestedPeriod && /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedPeriod)
+      ? requestedPeriod
+      : currentJakartaMonth();
+
   return (
-    <section className="max-w-3xl">
-      <p className="font-mono text-xs uppercase tracking-[0.16em] text-secondary">
-        Ruang kerja audit
-      </p>
-      <h1 className="mt-3 font-display text-display-lg-mobile text-on-surface sm:text-display-lg">
-        Kertas Kerja
-      </h1>
-      <p className="mt-4 max-w-2xl text-body-md leading-7 text-on-surface-variant">
-        Checklist pemeriksaan dan input temuan akan tersedia pada Milestone 5.
-        Kerangka akses dan profil auditor sudah aktif.
-      </p>
-    </section>
+    <Suspense
+      fallback={
+        <p role="status" className="text-sm text-on-surface-variant">
+          Memuat kertas kerja...
+        </p>
+      }
+    >
+      <KertasKerjaWorkspace key={period} period={period} />
+    </Suspense>
   );
 }

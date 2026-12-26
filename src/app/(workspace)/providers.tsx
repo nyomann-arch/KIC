@@ -7,13 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { createContext, useContext, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-
-type MasterData = {
-  controls: Array<Record<string, unknown>>;
-  riskNames: Array<Record<string, unknown>>;
-  employees: Array<Record<string, unknown>>;
-  lookups: Array<Record<string, unknown>>;
-};
+import type { MasterData } from "@/lib/kic-types";
 
 type MasterDataState = {
   data?: MasterData;
@@ -25,7 +19,8 @@ const MasterDataContext = createContext<MasterDataState | null>(null);
 
 async function loadMasterData(): Promise<MasterData> {
   const supabase = createClient();
-  const [controls, riskNames, employees, lookups] = await Promise.all([
+  const [profile, controls, riskNames, employees, lookups] = await Promise.all([
+    supabase.from("auditor_profile").select("*").single(),
     supabase.from("master_controls").select("*").order("kode"),
     supabase
       .from("master_control_risk_names")
@@ -40,12 +35,14 @@ async function loadMasterData(): Promise<MasterData> {
       .order("urutan"),
   ]);
 
+  if (profile.error) throw new Error("Profil auditor gagal dimuat.");
   if (controls.error) throw new Error("Kamus kontrol gagal dimuat.");
   if (riskNames.error) throw new Error("Kamus risk name gagal dimuat.");
   if (employees.error) throw new Error("Data pegawai lokal gagal dimuat.");
   if (lookups.error) throw new Error("Kamus lookup gagal dimuat.");
 
   return {
+    profile: profile.data,
     controls: controls.data,
     riskNames: riskNames.data,
     employees: employees.data,

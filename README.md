@@ -26,7 +26,13 @@ service-role key pada aplikasi.
 
 Route selain `/login` dilindungi `src/proxy.ts`. Setelah akun auditor masuk,
 profil yang belum ada diarahkan ke `/settings`; form profil lengkap masuk
-Milestone 4. Middleware dinamai `proxy.ts` karena konvensi tersebut menggantikan
+Milestone 4. Di halaman `/settings` auditor dapat mengedit profil cabang, mengelola
+pegawai lokal, meninjau kamus kontrol/risiko/lookup, dan mengunduh backup JSON
+yang mencakup profil, master, kertas kerja, serta data Sampel ER milik akun.
+Halaman `/kkp` memuat checklist per bulan, pembuatan draf dari periode lalu,
+pembaruan Nihil massal, editor temuan, serta penghapusan baris dengan
+konfirmasi eksplisit.
+Middleware dinamai `proxy.ts` karena konvensi tersebut menggantikan
 `middleware.ts` pada Next.js 16.
 
 ## Fondasi Supabase (Milestone 2)
@@ -48,6 +54,6 @@ Seed generator tidak mengimpor baris pemeriksaan, Sampel ER nasional, atau data 
 
 ## Catatan privasi
 
-Aplikasi mengirim `noindex, nofollow` dan `robots.txt` melarang crawling seluruh path. Ini mengurangi pengindeksan mesin pencari, tetapi bukan kontrol akses; autentikasi dan pembatasan data diterapkan pada milestone berikutnya. Jangan memasukkan data audit nyata ke halaman awal, log, atau repositori.
+Aplikasi mengirim `noindex, nofollow` dan `robots.txt` melarang crawling seluruh path. Ini mengurangi pengindeksan mesin pencari, tetapi bukan kontrol akses; autentikasi, policy RLS Supabase, dan validasi sesi pada mutasi menjaga akses data. File backup dapat berisi data personal dan audit, jadi simpan secara aman dan jangan commit ke repositori.
 
 Deployment Vercel menargetkan region `sin1` melalui `vercel.json`.
