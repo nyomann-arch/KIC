@@ -2,6 +2,8 @@
 
 Aplikasi web pribadi untuk membantu auditor cabang mencatat pemeriksaan internal dan menyiapkan output kerja. KIC menggunakan Next.js App Router, TypeScript, Tailwind CSS, Supabase, dan identitas visual Atelier Ledger.
 
+Folder `docs/` sengaja disimpan lokal sebagai dokumentasi internal dan diabaikan Git.
+
 ## Menjalankan aplikasi
 
 ```bash
@@ -15,7 +17,25 @@ Buka `http://localhost:3000`. Pemeriksaan proyek:
 npm run lint
 npm run typecheck
 npm run build
+python -m unittest discover -s tests -v
 ```
+
+## Fondasi Supabase (Milestone 2)
+
+1. Buat proyek Supabase Free Tier di region Singapore (`ap-southeast-1`), nonaktifkan **Allow new users to sign up**, lalu buat satu akun auditor secara manual.
+2. Ganti semua UUID all-zero di `supabase/schema.sql` dengan UUID akun auditor tersebut, kemudian jalankan file itu sekali di SQL Editor sebagai project owner. Jangan pernah memakai service-role key dari browser atau memasukkannya ke repositori.
+3. Siapkan Python dan dependency pembaca workbook, lalu buat seed lokal:
+
+   ```powershell
+   python -m pip install -r requirements-seed.txt
+   python scripts/seed_from_excel.py `
+     --input "C:\path\to\Kertas Kerja Pemeriksaan_v04 Agt 2026_contoh.xlsx" `
+     --auditor-uuid "UUID-AKUN-AUDITOR"
+   ```
+
+   Periksa ringkasan jumlah yang dicetak oleh generator. File `supabase/seed.local.sql` berisi data profil/master hasil ekstraksi dan diabaikan Git karena dapat mengandung data personal; jalankan secara lokal di SQL Editor setelah schema dibuat. Jangan commit file workbook atau seed lokal.
+
+Seed generator tidak mengimpor baris pemeriksaan, Sampel ER nasional, atau data audit transaksi. Akun Supabase, region proyek, dan pengaturan sign-up harus dibuat/dikonfirmasi secara manual di dashboard Supabase.
 
 ## Catatan privasi
 

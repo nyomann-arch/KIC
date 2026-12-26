@@ -36,6 +36,16 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local source data and generated seed
+/supabase/seed.local.sql
+*.xlsx
+__pycache__/
+*.py[cod]
+.venv/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Dokumentasi internal (Source of Truth) — tidak di-commit ke repo
+/docs/
