@@ -253,7 +253,7 @@ export function ExportPanel() {
               </p>
             ) : (
               <>
-                <div className="overflow-x-auto border-y border-outline-variant">
+                <div className="table-scroll border-y border-outline-variant">
                   <table className="w-full min-w-[34rem] text-left text-sm">
                     <thead className="bg-surface-container-low text-xs text-on-surface-variant">
                       <tr>

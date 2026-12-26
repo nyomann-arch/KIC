@@ -18,11 +18,11 @@ import {
   type StatusCount,
 } from "@/lib/dashboardMetrics";
 
-const statusColors: Record<StatusCount["status"], string> = {
-  Nihil: "#0b4f3a",
-  "N/A": "#70787c",
-  Open: "#ba1a1a",
-  Closed: "#00677a",
+const chartColors: Record<StatusCount["status"], string> = {
+  Nihil: "var(--chart-nihil)",
+  "N/A": "var(--chart-na)",
+  Open: "var(--chart-open)",
+  Closed: "var(--chart-closed)",
 };
 
 export function DashboardCharts({
@@ -66,17 +66,20 @@ export function DashboardCharts({
                     outerRadius="88%"
                     paddingAngle={2}
                     stroke="none"
+                    isAnimationActive={false}
                   >
                     {statusCounts.map((item) => (
-                      <Cell key={item.status} fill={statusColors[item.status]} />
+                      <Cell key={item.status} fill={chartColors[item.status]} />
                     ))}
                   </Pie>
                   <Tooltip
                     formatter={(value, name) => [value, name]}
                     contentStyle={{
-                      border: "1px solid #c0c8cb",
+                      border: "1px solid var(--chart-axis)",
                       borderRadius: 6,
                       fontSize: 12,
+                      backgroundColor: "var(--chart-tooltip-bg)",
+                      color: "var(--chart-tooltip-text)",
                     }}
                   />
                 </PieChart>
@@ -89,7 +92,7 @@ export function DashboardCharts({
                     <span
                       aria-hidden="true"
                       className="size-2.5 rounded-full"
-                      style={{ backgroundColor: statusColors[item.status] }}
+                      style={{ backgroundColor: chartColors[item.status] }}
                     />
                     {item.status}
                   </span>
@@ -147,36 +150,39 @@ export function DashboardCharts({
                 layout="vertical"
                 margin={{ top: 4, right: 18, bottom: 4, left: 8 }}
               >
-                <CartesianGrid stroke="#e2e3e0" horizontal={false} />
+                <CartesianGrid stroke="var(--chart-grid)" horizontal={false} />
                 <XAxis
                   type="number"
                   allowDecimals={false}
-                  tick={{ fill: "#40484b", fontSize: 11 }}
-                  axisLine={{ stroke: "#c0c8cb" }}
+                  tick={{ fill: "var(--chart-tick)", fontSize: 11 }}
+                  axisLine={{ stroke: "var(--chart-axis)" }}
                   tickLine={false}
                 />
                 <YAxis
                   type="category"
                   dataKey="nama"
                   width={116}
-                  tick={{ fill: "#40484b", fontSize: 10 }}
+                  tick={{ fill: "var(--chart-tick)", fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
                   formatter={(value) => [`${value} temuan`, "Jumlah"]}
                   contentStyle={{
-                    border: "1px solid #c0c8cb",
+                    border: "1px solid var(--chart-axis)",
                     borderRadius: 6,
                     fontSize: 12,
+                    backgroundColor: "var(--chart-tooltip-bg)",
+                    color: "var(--chart-tooltip-text)",
                   }}
                 />
                 <Bar
                   dataKey="jumlah"
                   name="Temuan"
-                  fill="#4e035f"
+                  fill="var(--chart-bar)"
                   radius={[0, 4, 4, 0]}
                   maxBarSize={24}
+                  isAnimationActive={false}
                 />
               </BarChart>
             </ResponsiveContainer>

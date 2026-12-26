@@ -1,10 +1,11 @@
-import Image from "next/image";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/app/(workspace)/app-shell";
 import { QueryProviders } from "@/app/(workspace)/providers";
 import { SignOutButton } from "@/app/(workspace)/sign-out-button";
+import { BrandMark } from "@/components/brand-mark";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 import type { AuditorProfile } from "@/lib/kic-types";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsClient } from "./settings-client";
@@ -93,13 +94,7 @@ async function SettingsContent() {
         <main className="mx-auto min-h-screen w-full max-w-5xl px-5 py-10 sm:px-8">
           <header className="flex items-center justify-between border-b border-outline-variant pb-5">
             <div className="flex items-center gap-3">
-              <Image
-                src="/kic-brand-logo-mark.jpeg"
-                alt=""
-                width={40}
-                height={40}
-                className="size-10 rounded-md object-cover"
-              />
+              <BrandMark size={40} className="size-10" />
               <div>
                 <p className="font-display text-lg font-semibold text-primary">
                   KIC
@@ -109,7 +104,10 @@ async function SettingsContent() {
                 </p>
               </div>
             </div>
-            <SignOutButton />
+            <div className="flex items-center gap-2">
+              <ThemeSwitcher />
+              <SignOutButton />
+            </div>
           </header>
           {settings}
         </main>

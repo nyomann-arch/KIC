@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useMasterData } from "@/app/(workspace)/providers";
+import { SelectField } from "@/components/select-field";
 import {
   filterOpenFollowUps,
   formatDashboardDate,
@@ -278,21 +279,22 @@ export function DashboardClient() {
               Diurutkan dari usia pemeriksaan terlama.
             </p>
           </div>
-          <label className="grid gap-1.5 text-sm text-on-surface">
+          <div className="grid gap-1.5 text-sm text-on-surface">
             <span className="font-medium">Filter aging</span>
-            <select
+            <SelectField
               value={agingFilter}
-              onChange={(event) => setAgingFilter(event.target.value as AgingFilter)}
-              className="min-h-10 rounded-md border border-outline-variant bg-surface-container-lowest px-3 text-sm outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
-            >
-              {agingFilters.map((filter) => (
-                <option key={filter}>{filter}</option>
-              ))}
-            </select>
-          </label>
+              ariaLabel="Filter aging"
+              placeholder="Semua usia"
+              options={agingFilters.map((filter) => ({
+                value: filter,
+                label: filter,
+              }))}
+              onValueChange={(value) => setAgingFilter(value as AgingFilter)}
+            />
+          </div>
         </div>
 
-        <div className="mt-3 overflow-x-auto border-y border-outline-variant">
+        <div className="table-scroll mt-3 border-y border-outline-variant">
           <table className="w-full min-w-[58rem] text-left text-sm">
             <thead className="bg-surface-container-low text-xs text-on-surface-variant">
               <tr>

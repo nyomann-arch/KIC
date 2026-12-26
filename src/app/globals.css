@@ -40,6 +40,17 @@
   --status-closed-text: #003441;
   --alert-er-bg: #ffede3;
   --alert-er-text: #6e3900;
+  --chart-nihil: #0b4f3a;
+  --chart-na: #70787c;
+  --chart-open: #ba1a1a;
+  --chart-closed: #00677a;
+  --chart-bar: #4e035f;
+  --chart-grid: #e2e3e0;
+  --chart-tick: #40484b;
+  --chart-axis: #c0c8cb;
+  --chart-tooltip-bg: #ffffff;
+  --chart-tooltip-text: #1a1c1b;
+  --sidebar-width: 16.75rem;
 }
 
 @theme inline {
@@ -136,38 +147,60 @@
   --radius-lg: 12px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --background: #121412;
-    --on-background: #e2e3e0;
-    --primary: #f5adff;
-    --on-primary: #530b64;
-    --primary-container: #4e035f;
-    --on-primary-container: #fed6ff;
-    --secondary: #ffb77d;
-    --on-secondary: #4d2600;
-    --secondary-container: #6e3900;
-    --on-secondary-container: #ffede3;
-    --tertiary: #f3bc87;
-    --on-tertiary: #492901;
-    --error: #ffb4ab;
-    --on-error: #690005;
-    --error-container: #93000a;
-    --on-error-container: #ffdad6;
-    --surface: #121412;
-    --surface-container-lowest: #0d0f0d;
-    --surface-container-low: #1a1c1b;
-    --surface-container: #1e201f;
-    --surface-container-high: #282a29;
-    --surface-container-highest: #333533;
-    --on-surface: #e2e3e0;
-    --on-surface-variant: #c0c8cb;
-    --outline: #8a9295;
-    --outline-variant: #40484b;
-    --inverse-surface: #e2e3e0;
-    --inverse-on-surface: #2f312f;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #121412;
+  --on-background: #e2e3e0;
+  --primary: #f5adff;
+  --on-primary: #530b64;
+  --primary-container: #4e035f;
+  --on-primary-container: #fed6ff;
+  --secondary: #ffb77d;
+  --on-secondary: #4d2600;
+  --secondary-container: #6e3900;
+  --on-secondary-container: #ffede3;
+  --tertiary: #f3bc87;
+  --on-tertiary: #492901;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+  --surface: #121412;
+  --surface-container-lowest: #0d0f0d;
+  --surface-container-low: #1a1c1b;
+  --surface-container: #1e201f;
+  --surface-container-high: #282a29;
+  --surface-container-highest: #333533;
+  --on-surface: #e2e3e0;
+  --on-surface-variant: #c0c8cb;
+  --outline: #8a9295;
+  --outline-variant: #40484b;
+  --inverse-surface: #e2e3e0;
+  --inverse-on-surface: #2f312f;
+  --status-nihil-bg: #0b4f3a;
+  --status-nihil-text: #b7f0d8;
+  --status-na-bg: #333533;
+  --status-na-text: #c0c8cb;
+  --status-open-bg: #93000a;
+  --status-open-text: #ffdad6;
+  --status-closed-bg: #003441;
+  --status-closed-text: #dcf5ff;
+  --alert-er-bg: #6e3900;
+  --alert-er-text: #ffede3;
+  --chart-nihil: #7dcea0;
+  --chart-na: #b0b8bb;
+  --chart-open: #ff8a80;
+  --chart-closed: #7ad7ee;
+  --chart-bar: #f5adff;
+  --chart-grid: #333533;
+  --chart-tick: #c0c8cb;
+  --chart-axis: #8a9295;
+  --chart-tooltip-bg: #1e201f;
+  --chart-tooltip-text: #e2e3e0;
+}
+
+html[data-sidebar="collapsed"] {
+  --sidebar-width: 4.5rem;
 }
 
 * {
@@ -191,6 +224,10 @@ body {
   @page {
     size: A4 landscape;
     margin: 10mm;
+  }
+
+  .app-frame {
+    padding-left: 0 !important;
   }
 
   html,
@@ -226,5 +263,140 @@ body {
 
   .confirmation-document > div {
     overflow: visible !important;
+  }
+}
+
+.period-collapsed,
+.sidebar-icon-collapsed {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .app-frame {
+    padding-left: var(--sidebar-width);
+  }
+}
+
+html[data-sidebar="collapsed"] .sidebar .sidebar-label,
+html[data-sidebar="collapsed"] .sidebar .sidebar-icon-expanded,
+html[data-sidebar="collapsed"] .sidebar .theme-label,
+html[data-sidebar="collapsed"] .sidebar .period-expanded {
+  display: none;
+}
+
+html[data-sidebar="collapsed"] .sidebar .sidebar-icon-collapsed {
+  display: inline;
+}
+
+html[data-sidebar="collapsed"] .sidebar .period-collapsed {
+  display: block;
+}
+
+html[data-sidebar="collapsed"] .sidebar .theme-switch {
+  grid-template-columns: 1fr;
+}
+
+html[data-sidebar="collapsed"] .sidebar .nav-link {
+  justify-content: center;
+  gap: 0;
+  padding-inline: 0;
+}
+
+html[data-theme-choice="light"] .theme-option[data-choice="light"],
+html[data-theme-choice="dark"] .theme-option[data-choice="dark"],
+html[data-theme-choice="system"] .theme-option[data-choice="system"] {
+  background: var(--surface-container-lowest);
+  color: var(--on-surface);
+}
+
+.table-scroll {
+  --table-scroll-cover: var(--surface);
+  overflow-x: auto;
+  background-image:
+    linear-gradient(to right, var(--table-scroll-cover), var(--table-scroll-cover)),
+    linear-gradient(to left, var(--table-scroll-cover), var(--table-scroll-cover)),
+    linear-gradient(to right, color-mix(in srgb, var(--on-surface) 18%, transparent), transparent),
+    linear-gradient(to left, color-mix(in srgb, var(--on-surface) 18%, transparent), transparent);
+  background-position: left center, right center, left center, right center;
+  background-repeat: no-repeat;
+  background-color: transparent;
+  background-size: 20px 100%, 20px 100%, 12px 100%, 12px 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+.table-scroll-paper {
+  --table-scroll-cover: #ffffff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a,
+  button,
+  input,
+  textarea {
+    transition-property: background-color, color, border-color, box-shadow;
+    transition-duration: 160ms;
+    transition-timing-function: ease;
+  }
+
+  .theme-icon {
+    transition: transform 160ms ease;
+  }
+
+  html[data-theme-choice="light"] .theme-option[data-choice="light"] .theme-icon,
+  html[data-theme-choice="dark"] .theme-option[data-choice="dark"] .theme-icon,
+  html[data-theme-choice="system"] .theme-option[data-choice="system"] .theme-icon {
+    transform: rotate(-10deg) scale(1.06);
+  }
+
+  .sidebar,
+  .app-frame {
+    transition: width 180ms ease, padding-left 180ms ease;
+  }
+
+  .nav-panel,
+  .select-panel {
+    animation: rise-in 160ms ease;
+  }
+
+  .drawer-panel {
+    animation: drawer-in 200ms ease;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a,
+  button,
+  input,
+  textarea,
+  .sidebar,
+  .app-frame,
+  .nav-panel,
+  .select-panel,
+  .drawer-panel,
+  .theme-icon {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
   }
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { Suspense } from "react";
+import { BrandMark } from "@/components/brand-mark";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import LoginForm from "./login-form";
 
@@ -39,13 +40,11 @@ async function LoginContent({
     <main className="grid min-h-screen place-items-center px-5 py-12">
       <section className="w-full max-w-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-7 sm:p-8">
         <header className="mb-8 flex flex-col items-center text-center">
-          <Image
-            src="/kic-brand-logo-mark.jpeg"
+          <BrandMark
             alt="Mark KIC"
-            width={56}
-            height={56}
+            size={56}
             priority
-            className="mb-4 size-14 rounded-lg object-cover"
+            className="mb-4 size-14 rounded-lg"
           />
           <p className="font-display text-2xl font-semibold text-primary">KIC</p>
           <p className="mt-1 font-mono text-xs text-on-surface-variant">
@@ -56,6 +55,7 @@ async function LoginContent({
           </p>
         </header>
 
+        <ThemeSwitcher className="mb-5" />
         <h1 className="mb-5 font-display text-headline-md text-on-surface">
           Masuk ke ruang kerja
         </h1>

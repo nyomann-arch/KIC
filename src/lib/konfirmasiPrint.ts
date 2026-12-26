@@ -17,6 +17,12 @@ export type ConfirmationRow = Pick<
 >;
 
 const actionableStatuses: KkpStatus[] = ["Open", "Closed"];
+const confirmationDateFormatter = new Intl.DateTimeFormat("id-ID", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 function parseIsoDate(value: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -53,22 +59,20 @@ export function getConfirmationRows(
 }
 
 export function getInspectionDateRange(entries: KkpEntry[]) {
-  const dates = entries
-    .map((entry) => entry.tanggal_periksa)
-    .filter((date) => parseIsoDate(date) !== null)
-    .sort();
-  if (!dates.length) return null;
-  return { start: dates[0], end: dates[dates.length - 1] };
+  let start: string | null = null;
+  let end: string | null = null;
+  for (const entry of entries) {
+    const date = entry.tanggal_periksa;
+    if (!parseIsoDate(date)) continue;
+    if (!start || date < start) start = date;
+    if (!end || date > end) end = date;
+  }
+  return start && end ? { start, end } : null;
 }
 
 export function formatConfirmationDate(value: string | null) {
   if (!value) return "—";
   const date = parseIsoDate(value);
   if (!date) return "—";
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
+  return confirmationDateFormatter.format(date);
 }

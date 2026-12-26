@@ -22,12 +22,22 @@ export type AgingFilter = "Semua usia" | ">30 hari" | ">60 hari" | "Lewat target
 
 const statuses: KkpStatus[] = ["Nihil", "N/A", "Open", "Closed"];
 const dayInMilliseconds = 24 * 60 * 60 * 1000;
+const dashboardDateFormatter = new Intl.DateTimeFormat("id-ID", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 export function getStatusCounts(entries: DashboardEntry[]): StatusCount[] {
-  return statuses.map((status) => ({
-    status,
-    jumlah: entries.filter((entry) => entry.status === status).length,
-  }));
+  const counts: Record<KkpStatus, number> = {
+    Nihil: 0,
+    "N/A": 0,
+    Open: 0,
+    Closed: 0,
+  };
+  for (const entry of entries) counts[entry.status] += 1;
+  return statuses.map((status) => ({ status, jumlah: counts[status] }));
 }
 
 export function getFindingGroups(
@@ -120,12 +130,7 @@ export function filterOpenFollowUps(
 export function formatDashboardDate(value: string | null) {
   const date = parseIsoDate(value);
   if (!date) return "—";
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
+  return dashboardDateFormatter.format(date);
 }
 
 export function getJakartaDate(now = new Date()) {

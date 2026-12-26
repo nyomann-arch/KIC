@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-export function SignOutButton() {
+export function SignOutButton({
+  labelClassName = "",
+}: {
+  labelClassName?: string;
+}) {
   const router = useRouter();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [error, setError] = useState<string>();
@@ -34,14 +38,14 @@ export function SignOutButton() {
         type="button"
         onClick={signOut}
         disabled={isSigningOut}
-        className="inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-sm text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-3 text-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
       >
         {isSigningOut ? (
           <LoaderCircle className="animate-spin" aria-hidden="true" size={16} />
         ) : (
           <LogOut aria-hidden="true" size={16} />
         )}
-        Keluar
+        <span className={labelClassName}>Keluar</span>
       </button>
       {error && (
         <p role="alert" className="mt-1 max-w-48 text-xs text-error">

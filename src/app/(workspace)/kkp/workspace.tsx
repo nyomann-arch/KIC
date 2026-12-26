@@ -15,6 +15,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -23,6 +24,7 @@ import {
   type ReactNode,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { SelectField } from "@/components/select-field";
 import type {
   AuditorProfile,
   KkpEntry,
@@ -42,6 +44,13 @@ import {
 } from "./actions";
 
 const statuses: KkpStatus[] = ["Nihil", "N/A", "Open", "Closed"];
+const statusOptions = statuses.map((status) => ({
+  value: status,
+  label: status,
+}));
+const findingCriteriaOptions = ["Signifikan", "Critical", "Administratif"].map(
+  (option) => ({ value: option, label: option }),
+);
 const emptyEntries: KkpEntry[] = [];
 const emptyControls: MasterControl[] = [];
 
@@ -268,23 +277,64 @@ function EntryDrawer({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const activeControls = controls.filter((control) => control.is_active);
-  const selectedControl = controls.find(
-    (control) => control.kode === form.kode_kontrol,
+  const activeControlOptions = useMemo(
+    () =>
+      controls
+        .filter((control) => control.is_active)
+        .map((control) => ({
+          value: control.kode,
+          label: `${control.kode} · ${control.sub_proses}`,
+        })),
+    [controls],
   );
-  const controlRisks = riskNames.filter((risk) => risk.kode === form.kode_kontrol);
-  const lookupCategory = (category: string) =>
-    lookups
-      .filter((lookup) => lookup.kategori === category)
-      .map((lookup) => lookup.nilai);
-  const rootCauses = lookupCategory("penyebab");
-  const makerNiks = Array.from(
-    new Set(
-      employees
-        .filter((employee) => employee.is_active)
-        .map((employee) => employee.nik)
-        .concat(form.nik_maker && !employees.some((employee) => employee.nik === form.nik_maker) ? [form.nik_maker] : []),
-    ),
+  const selectedControl = useMemo(
+    () => controls.find((control) => control.kode === form.kode_kontrol),
+    [controls, form.kode_kontrol],
+  );
+  const controlRiskOptions = useMemo(
+    () =>
+      riskNames
+        .filter((risk) => risk.kode === form.kode_kontrol)
+        .map((risk) => ({ value: risk.risk_name, label: risk.risk_name })),
+    [form.kode_kontrol, riskNames],
+  );
+  const criteriaOptions = useMemo(
+    () =>
+      lookups
+        .filter((lookup) => lookup.kategori === "kriteria")
+        .map((lookup) => ({ value: lookup.nilai, label: lookup.nilai })),
+    [lookups],
+  );
+  const riskOptions = useMemo(
+    () =>
+      lookups
+        .filter((lookup) => lookup.kategori === "risiko")
+        .map((lookup) => ({ value: lookup.nilai, label: lookup.nilai })),
+    [lookups],
+  );
+  const rootCauses = useMemo(
+    () =>
+      lookups
+        .filter((lookup) => lookup.kategori === "penyebab")
+        .map((lookup) => ({ value: lookup.nilai, label: lookup.nilai })),
+    [lookups],
+  );
+  const makerNiks = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          employees
+            .filter((employee) => employee.is_active)
+            .map((employee) => employee.nik)
+            .concat(
+              form.nik_maker &&
+                !employees.some((employee) => employee.nik === form.nik_maker)
+                ? [form.nik_maker]
+                : [],
+            ),
+        ),
+      ),
+    [employees, form.nik_maker],
   );
   const isCardControl =
     selectedControl?.statis_dinamis?.toLocaleLowerCase("id") === "kartu";
@@ -415,7 +465,7 @@ function EntryDrawer({
             first?.focus();
           }
         }}
-        className="flex h-full w-full max-w-2xl flex-col overflow-hidden border-l border-outline-variant bg-surface shadow-2xl"
+        className="drawer-panel flex h-full w-full max-w-2xl flex-col overflow-hidden border-l border-outline-variant bg-surface shadow-2xl"
       >
         <header className="flex items-start justify-between gap-4 border-b border-outline-variant px-5 py-5 sm:px-7">
           <div>
@@ -448,16 +498,18 @@ function EntryDrawer({
               </h3>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <Field label="Kode kontrol" required className="sm:col-span-2">
-                  <select
+                  <SelectField
                     value={form.kode_kontrol}
                     required
-                    onChange={(event) => {
+                    searchable
+                    placeholder="Pilih kode kontrol"
+                    onValueChange={(value) => {
                       const control = controls.find(
-                        (item) => item.kode === event.target.value,
+                        (item) => item.kode === value,
                       );
                       setForm((current) => ({
                         ...current,
-                        kode_kontrol: event.target.value,
+                        kode_kontrol: value,
                         risk_name: "",
                         realisasi_sample:
                           control && /^\d+$/.test(control.min_sampel ?? "")
@@ -465,14 +517,8 @@ function EntryDrawer({
                             : current.realisasi_sample,
                       }));
                     }}
-                    className={inputClass}
-                  >
-                    {activeControls.map((control) => (
-                      <option key={control.kode} value={control.kode}>
-                        {control.kode} · {control.sub_proses}
-                      </option>
-                    ))}
-                  </select>
+                    options={activeControlOptions}
+                  />
                   {selectedControl && (
                     <span className="text-xs text-on-surface-variant">
                       {selectedControl.proses} · {selectedControl.unit}
@@ -491,10 +537,13 @@ function EntryDrawer({
                   />
                 </Field>
                 <Field label="Status" required>
-                  <select
+                  <SelectField
                     value={form.status}
-                    onChange={(event) => {
-                      const status = event.target.value as KkpStatus;
+                    required
+                    placeholder="Pilih status"
+                    options={statusOptions}
+                    onValueChange={(value) => {
+                      const status = value as KkpStatus;
                       setForm((current) => ({
                         ...current,
                         status,
@@ -565,14 +614,7 @@ function EntryDrawer({
                             : current.link_bukti,
                       }));
                     }}
-                    className={inputClass}
-                  >
-                    {statuses.map((status) => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </Field>
                 <Field label="NIK Maker">
                   <input
@@ -690,65 +732,41 @@ function EntryDrawer({
                     </Field>
                   )}
                   <Field label="Risk name" className="sm:col-span-2">
-                    <select
+                    <SelectField
                       value={form.risk_name}
-                      onChange={(event) =>
-                        update("risk_name", event.target.value)
+                      placeholder="Pilih risk name"
+                      options={controlRiskOptions}
+                      onValueChange={(value) =>
+                        update("risk_name", value)
                       }
-                      className={inputClass}
-                    >
-                      <option value="">Pilih risk name</option>
-                      {controlRisks.map((risk) => (
-                        <option key={risk.id} value={risk.risk_name}>
-                          {risk.risk_name}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </Field>
                   <Field label="Criteria (underlying)">
-                    <select
+                    <SelectField
                       value={form.criteria}
-                      onChange={(event) => update("criteria", event.target.value)}
-                      className={inputClass}
-                    >
-                      <option value="">Pilih criteria</option>
-                      {lookupCategory("kriteria").map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Pilih criteria"
+                      options={criteriaOptions}
+                      onValueChange={(value) => update("criteria", value)}
+                    />
                   </Field>
                   <Field label="Risiko">
-                    <select
+                    <SelectField
                       value={form.risiko}
-                      onChange={(event) => update("risiko", event.target.value)}
-                      className={inputClass}
-                    >
-                      <option value="">Pilih risiko</option>
-                      {lookupCategory("risiko").map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Pilih risiko"
+                      options={riskOptions}
+                      onValueChange={(value) => update("risiko", value)}
+                    />
                   </Field>
                   <Field label="Kategori penyebab">
-                    <select
+                    <SelectField
                       value={form.analisa_penyebab_kat}
-                      onChange={(event) => {
-                        update("analisa_penyebab_kat", event.target.value);
+                      placeholder="Pilih kategori penyebab"
+                      options={rootCauses}
+                      onValueChange={(value) => {
+                        update("analisa_penyebab_kat", value);
                         update("analisa_penyebab", "");
                       }}
-                      className={inputClass}
-                    >
-                      <option value="">Pilih kategori penyebab</option>
-                      {rootCauses.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </Field>
                   <Field label="Analisa penyebab" className="sm:col-span-2">
                     <textarea
@@ -791,22 +809,14 @@ function EntryDrawer({
                     />
                   </Field>
                   <Field label="Kriteria temuan">
-                    <select
+                    <SelectField
                       value={form.kriteria_temuan}
-                      onChange={(event) =>
-                        update("kriteria_temuan", event.target.value)
+                      placeholder="Pilih kriteria"
+                      options={findingCriteriaOptions}
+                      onValueChange={(value) =>
+                        update("kriteria_temuan", value)
                       }
-                      className={inputClass}
-                    >
-                      <option value="">Pilih kriteria</option>
-                      {["Signifikan", "Critical", "Administratif"].map(
-                        (option) => (
-                          <option key={option} value={option}>
-                            {option}
-                          </option>
-                        ),
-                      )}
-                    </select>
+                    />
                   </Field>
                   <Field label="Tanggal closed">
                     <input
@@ -948,6 +958,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
     refetchOnWindowFocus: false,
   });
   const entries = entriesQuery.data ?? emptyEntries;
+  const deferredSearch = useDeferredValue(search);
   const erSamplesByCode = useMemo(
     () =>
       new Map(
@@ -964,7 +975,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
     [controls],
   );
   const filteredEntries = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase("id");
+    const term = deferredSearch.trim().toLocaleLowerCase("id");
     return entries.filter((entry) => {
       if (statusFilter !== "Semua status" && entry.status !== statusFilter) {
         return false;
@@ -978,20 +989,32 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
         control?.sub_proses ?? "",
       ].some((value) => value.toLocaleLowerCase("id").includes(term));
     });
-  }, [controlsByCode, entries, search, statusFilter]);
-  const selectableEntries = filteredEntries.filter(
-    (entry) => entry.status === "Nihil" || entry.status === "N/A",
+  }, [controlsByCode, deferredSearch, entries, statusFilter]);
+  const selectableEntries = useMemo(
+    () =>
+      filteredEntries.filter(
+        (entry) => entry.status === "Nihil" || entry.status === "N/A",
+      ),
+    [filteredEntries],
   );
-  const eligibleIds = selectableEntries.map((entry) => entry.id);
-  const allSelected =
-    eligibleIds.length > 0 && eligibleIds.every((id) => selectedIds.has(id));
-  const countByStatus = statuses.reduce(
-    (counts, status) => ({
-      ...counts,
-      [status]: entries.filter((entry) => entry.status === status).length,
-    }),
-    {} as Record<KkpStatus, number>,
+  const eligibleIds = useMemo(
+    () => selectableEntries.map((entry) => entry.id),
+    [selectableEntries],
   );
+  const allSelected = useMemo(
+    () => eligibleIds.length > 0 && eligibleIds.every((id) => selectedIds.has(id)),
+    [eligibleIds, selectedIds],
+  );
+  const countByStatus = useMemo(() => {
+    const counts: Record<KkpStatus, number> = {
+      Nihil: 0,
+      "N/A": 0,
+      Open: 0,
+      Closed: 0,
+    };
+    for (const entry of entries) counts[entry.status] += 1;
+    return counts;
+  }, [entries]);
   const profile = masterData?.profile;
   const employees = masterData?.employees ?? [];
   const riskNames = masterData?.riskNames ?? [];
@@ -1027,6 +1050,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
   async function handleMarkNihil() {
     const ids = eligibleIds.filter((id) => selectedIds.has(id));
     if (!ids.length) return;
+    const idsToUpdate = new Set(ids);
     setFeedback(null);
     setIsMarkingNihil(true);
     const queryKey = ["kkp-entries", period];
@@ -1034,7 +1058,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
 
     queryClient.setQueryData<KkpEntry[]>(queryKey, (current) =>
       current?.map((entry) =>
-        ids.includes(entry.id)
+        idsToUpdate.has(entry.id)
           ? {
               ...entry,
               status: "Nihil",
@@ -1074,7 +1098,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
         return current?.map(
           (entry) =>
             updatedById.get(entry.id) ??
-            (ids.includes(entry.id)
+            (idsToUpdate.has(entry.id)
               ? previousById.get(entry.id) ?? entry
               : entry),
         );
@@ -1239,16 +1263,16 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
         </label>
         <label className="flex items-center gap-2 text-sm text-on-surface-variant">
           <span className="sr-only">Filter status</span>
-          <select
+          <SelectField
             value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-            className="min-h-10 rounded-md border border-outline-variant bg-surface-container-lowest px-3 text-sm text-on-surface outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
-          >
-            <option>Semua status</option>
-            {statuses.map((status) => (
-              <option key={status}>{status}</option>
-            ))}
-          </select>
+            ariaLabel="Filter status"
+            placeholder="Semua status"
+            options={[
+              { value: "Semua status", label: "Semua status" },
+              ...statusOptions,
+            ]}
+            onValueChange={setStatusFilter}
+          />
         </label>
         <span className="font-mono text-xs text-on-surface-variant">
           {filteredEntries.length} dari {entries.length} baris
@@ -1292,7 +1316,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
         </button>
       </div>
 
-      <div className="mt-2 overflow-x-auto border-y border-outline-variant">
+      <div className="table-scroll mt-2 border-y border-outline-variant">
         <table className="w-full min-w-[58rem] text-left text-sm">
           <thead className="bg-surface-container-low text-xs text-on-surface-variant">
             <tr>
@@ -1346,7 +1370,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
                 return (
                   <tr
                     key={entry.id}
-                    className="align-top transition-colors hover:bg-surface-container-low"
+                    className="align-top hover:bg-surface-container-low"
                   >
                     <td className="px-3 py-3">
                       <input

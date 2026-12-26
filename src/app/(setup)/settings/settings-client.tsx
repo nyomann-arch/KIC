@@ -646,7 +646,7 @@ export function SettingsClient({
               Memuat daftar pegawai lokal...
             </p>
           ) : (
-            <div className="mt-5 overflow-x-auto border-y border-outline-variant">
+            <div className="table-scroll mt-5 border-y border-outline-variant">
               <table className="w-full min-w-[36rem] text-left text-sm">
                 <thead className="bg-surface-container-low text-xs text-on-surface-variant">
                   <tr>
@@ -758,7 +758,7 @@ export function SettingsClient({
               Memuat kamus kontrol...
             </p>
           ) : (
-            <div className="mt-5 overflow-x-auto border-y border-outline-variant">
+            <div className="table-scroll mt-5 border-y border-outline-variant">
               <table className="w-full min-w-[54rem] text-left text-sm">
                 <thead className="bg-surface-container-low text-xs text-on-surface-variant">
                   <tr>

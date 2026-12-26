@@ -16,6 +16,7 @@ Buka `http://localhost:3000`. Pemeriksaan proyek:
 ```bash
 npm run lint
 npm run typecheck
+npm test
 npm run build
 python -m unittest discover -s tests -v
 ```
@@ -39,6 +40,17 @@ tanda tangan, dan cetak/simpan PDF A4 landscape dengan metadata cabang serta
 empat blok tanda tangan. Dashboard menampilkan rasio status periode aktif,
 temuan per Maker/Unit, dan tindak lanjut Open lintas periode yang diurutkan
 berdasarkan aging.
+
+Ruang kerja memakai sidebar yang dapat diciutkan di layar desktop dan navbar
+bermenu di layar lebih kecil. Tema Terang, Gelap, atau Sistem serta keadaan
+sidebar disimpan lokal di browser. Dropdown form memakai listbox yang dapat
+dioperasikan dengan keyboard; daftar kode kontrol juga dapat dicari. Tabel
+lebar tetap berupa tabel dengan gulir horizontal pada layar sempit. Grafik
+dashboard dan pustaka Excel dimuat hanya pada route atau aksi yang
+membutuhkannya.
+
+`npm test` menjalankan tes logika TypeScript/JavaScript; tes generator seed
+Python dijalankan terpisah dengan perintah `unittest` di atas.
 Middleware dinamai `proxy.ts` karena konvensi tersebut menggantikan
 `middleware.ts` pada Next.js 16.
 

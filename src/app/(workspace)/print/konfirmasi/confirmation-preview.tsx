@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useMasterData } from "@/app/(workspace)/providers";
+import { SelectField } from "@/components/select-field";
 import {
   formatConfirmationDate,
   getConfirmationRows,
@@ -125,20 +126,21 @@ export function ConfirmationPreview() {
         </div>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className="grid max-w-sm gap-1.5 text-sm text-on-surface">
+          <div className="grid max-w-sm gap-1.5 text-sm text-on-surface">
             <span className="font-medium">Filter status temuan</span>
-            <select
+            <SelectField
               value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(event.target.value as ConfirmationStatusFilter)
+              ariaLabel="Filter status temuan"
+              placeholder="Semua temuan"
+              options={statusFilters.map((status) => ({
+                value: status,
+                label: status,
+              }))}
+              onValueChange={(value) =>
+                setStatusFilter(value as ConfirmationStatusFilter)
               }
-              className="min-h-11 rounded-md border border-outline-variant bg-surface-container-lowest px-3 text-sm outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
-            >
-              {statusFilters.map((status) => (
-                <option key={status}>{status}</option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
           <label className="grid max-w-sm gap-1.5 text-sm text-on-surface">
             <span className="font-medium">Tanggal tanda tangan</span>
             <input
@@ -204,8 +206,8 @@ export function ConfirmationPreview() {
           </div>
         </dl>
 
-        <div className="w-full overflow-x-auto">
-          <table className="w-full table-fixed border-collapse text-left text-[10px] leading-[1.25]">
+        <div className="table-scroll table-scroll-paper w-full">
+          <table className="w-full min-w-[58rem] table-fixed border-collapse text-left text-[10px] leading-[1.25] print:min-w-0">
             <colgroup>
               <col style={{ width: "18%" }} />
               <col style={{ width: "16.5%" }} />
