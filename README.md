@@ -36,7 +36,9 @@ konfirmasi eksplisit dan badge referensi Sampel ER. Halaman
 sebelum menyimpan data khusus cabang auditor, serta mengunduh KKP `.xlsx`
 dengan 35 kolom resmi. Pratinjau konfirmasi menyediakan filter status, tanggal
 tanda tangan, dan cetak/simpan PDF A4 landscape dengan metadata cabang serta
-empat blok tanda tangan.
+empat blok tanda tangan. Dashboard menampilkan rasio status periode aktif,
+temuan per Maker/Unit, dan tindak lanjut Open lintas periode yang diurutkan
+berdasarkan aging.
 Middleware dinamai `proxy.ts` karena konvensi tersebut menggantikan
 `middleware.ts` pada Next.js 16.
 
