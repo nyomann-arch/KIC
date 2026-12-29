@@ -39,7 +39,26 @@ const entrySchema = z
     risiko: z.string().trim().max(500).nullable(),
     risk_name: nullableText,
     remarks: nullableText,
-    link_bukti: z.string().trim().max(2000).nullable(),
+    link_bukti: z.preprocess(
+      (value) =>
+        typeof value === "string" && value.trim() === "" ? null : value,
+      z
+        .string()
+        .trim()
+        .max(2000)
+        .refine(
+          (value) => {
+            try {
+              const url = new URL(value);
+              return url.protocol === "http:" || url.protocol === "https:";
+            } catch {
+              return false;
+            }
+          },
+          { message: "Link bukti harus berupa URL http/https yang valid." },
+        )
+        .nullable(),
+    ),
   })
   .superRefine((entry, context) => {
     if (
