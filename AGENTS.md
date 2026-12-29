@@ -23,3 +23,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Aplikasi hanya mode terang (dark mode telah dihapus); state UI yang tersisa hanya lebar sidebar di `localStorage`.
 - Komponen form bersama: `SelectField` (Radix Select), `DateField`/`MonthField` (Radix Popover). Jangan kembalikan input `type="date"`/`type="month"` native.
 - `exceljs` dan `recharts` wajib tetap lazy-load (`await import()` / `next/dynamic`); jangan impor statis.
+- Rencana PWA (notifikasi "Versi baru tersedia") + optimasi ada di `docs/05-pwa-update-dan-optimasi.md`. Saat diimplementasikan: pakai Serwist (`@serwist/turbopack`), bukan `next-pwa`/plugin webpack; service worker tidak boleh meng-cache dokumen/RSC/API/`*.supabase.co`; matcher `src/proxy.ts` harus mengecualikan path `serwist`.
+- Data `kkp_entries` satu periode hanya lewat satu `queryKey` React Query bersama; `QueryProviders` dipasang sekali di root layout dengan `master-data` yang tidak jalan di `/login`.

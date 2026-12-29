@@ -51,6 +51,12 @@ memakai animasi mikro (transisi halaman, hover kartu, angka count-up) yang
 menghormati `prefers-reduced-motion`. Grafik dashboard dan pustaka Excel
 dimuat hanya pada route atau aksi yang membutuhkannya.
 
+Rencana pengembangan internal mencakup PWA yang dapat dipasang dengan
+notifikasi "Versi baru tersedia" dan tombol muat ulang manual (service worker
+Serwist, tanpa auto-reload dan tanpa meng-cache data terautentikasi), serta
+paket optimasi performa dan keamanan; rincian fase ada pada dokumentasi
+internal `docs/05-pwa-update-dan-optimasi.md`.
+
 `npm test` menjalankan tes logika TypeScript/JavaScript; tes generator seed
 Python dijalankan terpisah dengan perintah `unittest` di atas.
 Middleware dinamai `proxy.ts` karena konvensi tersebut menggantikan
