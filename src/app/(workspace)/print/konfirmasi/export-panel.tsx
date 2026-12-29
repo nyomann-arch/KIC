@@ -5,11 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useMasterData } from "@/app/(workspace)/providers";
-import { createKkpWorkbook, type KkpExportRow } from "@/lib/exportKkpExcel";
-import {
-  parseSampelErFile,
-  type ParsedErSampleFile,
-} from "@/lib/parseSampelEr";
+import type { KkpExportRow } from "@/lib/exportKkpExcel";
+import type { ParsedErSampleFile } from "@/lib/parseSampelEr";
 import { createClient } from "@/lib/supabase/client";
 import { saveErSampleImport } from "../actions";
 
@@ -71,6 +68,7 @@ export function ExportPanel() {
     setParsed(null);
     setIsParsing(true);
     try {
+      const { parseSampelErFile } = await import("@/lib/parseSampelEr");
       const result = await parseSampelErFile(
         file,
         masterData.profile.kode_cabang,
@@ -144,6 +142,7 @@ export function ExportPanel() {
         return;
       }
 
+      const { createKkpWorkbook } = await import("@/lib/exportKkpExcel");
       const buffer = await createKkpWorkbook(rows);
       const blob = new Blob([new Uint8Array(buffer)], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

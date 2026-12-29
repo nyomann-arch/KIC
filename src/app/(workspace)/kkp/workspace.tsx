@@ -24,6 +24,7 @@ import {
   type ReactNode,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { DateField } from "@/components/date-field";
 import { SelectField } from "@/components/select-field";
 import type {
   AuditorProfile,
@@ -397,6 +398,20 @@ function EntryDrawer({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFeedback(null);
+    if (!form.tanggal_periksa) {
+      setFeedback({
+        kind: "error",
+        message: "Tanggal periksa wajib diisi.",
+      });
+      return;
+    }
+    if (form.status === "Closed" && !form.tanggal_closed) {
+      setFeedback({
+        kind: "error",
+        message: "Tanggal closed wajib diisi untuk status Closed.",
+      });
+      return;
+    }
     setIsSaving(true);
     try {
       const result = await saveKkpEntry(period, entry?.id ?? null, {
@@ -526,12 +541,11 @@ function EntryDrawer({
                   )}
                 </Field>
                 <Field label="Tanggal periksa" required>
-                  <input
-                    type="date"
+                  <DateField
                     required
                     value={form.tanggal_periksa}
-                    onChange={(event) =>
-                      update("tanggal_periksa", event.target.value)
+                    onValueChange={(value) =>
+                      update("tanggal_periksa", value)
                     }
                     className={inputClass}
                   />
@@ -799,11 +813,10 @@ function EntryDrawer({
                     />
                   </Field>
                   <Field label="Target date">
-                    <input
-                      type="date"
+                    <DateField
                       value={form.target_date}
-                      onChange={(event) =>
-                        update("target_date", event.target.value)
+                      onValueChange={(value) =>
+                        update("target_date", value)
                       }
                       className={inputClass}
                     />
@@ -819,13 +832,12 @@ function EntryDrawer({
                     />
                   </Field>
                   <Field label="Tanggal closed">
-                    <input
-                      type="date"
+                    <DateField
                       value={form.tanggal_closed}
                       min={form.tanggal_periksa}
                       required={form.status === "Closed"}
-                      onChange={(event) =>
-                        update("tanggal_closed", event.target.value)
+                      onValueChange={(value) =>
+                        update("tanggal_closed", value)
                       }
                       className={inputClass}
                     />
@@ -1370,7 +1382,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
                 return (
                   <tr
                     key={entry.id}
-                    className="align-top hover:bg-surface-container-low"
+                    className="align-top transition-colors hover:bg-surface-container-low"
                   >
                     <td className="px-3 py-3">
                       <input

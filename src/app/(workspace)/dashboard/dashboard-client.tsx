@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { AlertCircle, ArrowRight, Clock3, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useMasterData } from "@/app/(workspace)/providers";
 import { SelectField } from "@/components/select-field";
@@ -86,6 +86,33 @@ async function fetchOpenFollowUps(): Promise<DashboardEntry[]> {
     if (page.length < 1000) return entries;
     offset += page.length;
   }
+}
+
+function useCountUp(target: number, active: boolean, duration = 700) {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      if (reduced) {
+        setValue(target);
+        return;
+      }
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setValue(Math.round(target * eased));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, active, duration]);
+  return active ? value : 0;
+}
+
+function CountUp({ value, duration = 700 }: { value: number; duration?: number }) {
+  return <>{useCountUp(value, true, duration)}</>;
 }
 
 const agingFilters: AgingFilter[] = [
@@ -213,7 +240,7 @@ export function DashboardClient() {
       )}
 
       <div className="mt-7 grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,0.7fr))]">
-        <section className="flex min-h-40 flex-col justify-between rounded-md bg-primary px-5 py-5 text-on-primary sm:px-6">
+        <section className="flex min-h-40 flex-col justify-between rounded-md bg-primary px-5 py-5 text-on-primary transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:px-6">
           <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.13em] text-on-primary/75">
             <AlertCircle aria-hidden="true" size={15} />
             Perlu tindak lanjut
@@ -221,7 +248,7 @@ export function DashboardClient() {
           <div className="mt-6 flex items-end justify-between gap-4">
             <div>
               <p className="font-display text-4xl font-semibold leading-none">
-                {openQuery.isLoading ? "—" : openFollowUps.length}
+                {openQuery.isLoading ? "—" : <CountUp value={openFollowUps.length} />}
               </p>
               <p className="mt-2 text-sm text-on-primary/80">
                 temuan Open lintas periode
@@ -238,19 +265,19 @@ export function DashboardClient() {
         </section>
         <MetricCard
           label="Pemeriksaan periode ini"
-          value={periodQuery.isLoading ? "—" : String(periodEntries.length)}
+          value={periodEntries.length}
           detail={`${completedPercent}% nihil, N/A, atau closed`}
           loading={periodQuery.isLoading}
         />
         <MetricCard
           label="Total temuan"
-          value={periodQuery.isLoading ? "—" : String(totalFindings)}
+          value={totalFindings}
           detail={`Periode ${period}`}
           loading={periodQuery.isLoading}
         />
         <MetricCard
           label="Lewat target"
-          value={openQuery.isLoading ? "—" : String(overdueCount)}
+          value={overdueCount}
           detail="Tindak lanjut melewati tanggal target"
           loading={openQuery.isLoading}
           alert={overdueCount > 0}
@@ -337,7 +364,7 @@ export function DashboardClient() {
                   const isOverdue =
                     entry.target_date !== null && entry.target_date < today;
                   return (
-                    <tr key={entry.id} className="align-top hover:bg-surface-container-low">
+                    <tr key={entry.id} className="align-top transition-colors hover:bg-surface-container-low">
                       <td className="max-w-md px-3 py-3">
                         <p className="font-mono text-xs font-medium text-primary">
                           {entry.kode_kontrol}
@@ -428,19 +455,20 @@ function MetricCard({
   alert = false,
 }: {
   label: string;
-  value: string;
+  value: number;
   detail: string;
   loading: boolean;
   alert?: boolean;
 }) {
+  const display = useCountUp(value, !loading);
   return (
-    <section className="flex min-h-40 flex-col justify-between border border-outline-variant bg-surface-container-lowest px-5 py-5">
+    <section className="flex min-h-40 flex-col justify-between border border-outline-variant bg-surface-container-lowest px-5 py-5 transition duration-200 hover:-translate-y-0.5 hover:border-outline hover:shadow-sm">
       <p className="text-sm text-on-surface-variant">{label}</p>
       <div className="mt-4">
         <p
           className={`font-display text-3xl font-semibold ${alert ? "text-error" : "text-on-surface"}`}
         >
-          {loading ? "—" : value}
+          {loading ? "—" : display}
         </p>
         <p className="mt-1 text-xs leading-5 text-on-surface-variant">{detail}</p>
       </div>

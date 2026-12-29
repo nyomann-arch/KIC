@@ -15,8 +15,8 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { BrandMark } from "@/components/brand-mark";
-import { ThemeSwitcher } from "@/components/theme-switcher";
-import { toggleSidebarCollapsed } from "@/lib/theme";
+import { MonthField } from "@/components/date-field";
+import { toggleSidebarCollapsed } from "@/lib/sidebar";
 import { SignOutButton } from "./sign-out-button";
 import { useMasterData } from "./providers";
 
@@ -157,11 +157,10 @@ export function AppShell({
   }
 
   const periodField = (
-    <input
-      type="month"
-      aria-label="Periode pemeriksaan"
+    <MonthField
       value={period}
-      onChange={(event) => changePeriod(event.target.value)}
+      onValueChange={changePeriod}
+      ariaLabel="Periode pemeriksaan"
       className={periodInputClass}
     />
   );
@@ -170,16 +169,39 @@ export function AppShell({
     <div className="app-frame min-h-screen">
       <aside className="sidebar fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-width)] flex-col border-r border-outline-variant bg-surface lg:flex print:hidden">
         <div className="flex h-full flex-col gap-4 overflow-y-auto px-3 py-4">
-          <Link
-            href={`/kkp?periode=${encodeURIComponent(period)}`}
-            title="KIC"
-            className="nav-link flex min-h-10 items-center gap-2.5 rounded-sm px-1 focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            <BrandMark size={40} className="size-10 shrink-0" />
-            <span className="sidebar-label font-display text-lg font-semibold text-primary">
-              KIC
-            </span>
-          </Link>
+          <div className="group relative flex min-h-10 items-center gap-2.5 rounded-sm px-1">
+            <Link
+              href={`/kkp?periode=${encodeURIComponent(period)}`}
+              title="KIC"
+              className="nav-link flex min-h-10 items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <BrandMark size={40} className="size-10 shrink-0" />
+              <span className="sidebar-label font-display text-lg font-semibold text-primary">
+                KIC
+              </span>
+            </Link>
+            {sidebarCollapsed ? (
+              <button
+                type="button"
+                onClick={toggleSidebarCollapsed}
+                aria-label="Luaskan sidebar"
+                title="Luaskan sidebar"
+                className="absolute -top-1.5 left-1/2 z-10 grid size-8 -translate-x-1/2 place-items-center rounded-md border border-outline-variant bg-surface-container-lowest text-on-surface-variant opacity-0 shadow-sm transition-[opacity,background-color,color] duration-150 hover:bg-surface-container hover:text-on-surface focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-70 focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <PanelLeftOpen aria-hidden="true" size={16} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={toggleSidebarCollapsed}
+                aria-label="Ciutkan sidebar"
+                title="Ciutkan sidebar"
+                className="ml-auto grid size-9 shrink-0 place-items-center rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <PanelLeftClose aria-hidden="true" size={17} />
+              </button>
+            )}
+          </div>
 
           <nav aria-label="Navigasi utama" className="grid gap-1">
             {renderNavigation()}
@@ -221,18 +243,6 @@ export function AppShell({
               </p>
             </div>
             <SignOutButton labelClassName="sidebar-label" />
-            <ThemeSwitcher />
-            <button
-              type="button"
-              onClick={toggleSidebarCollapsed}
-              aria-label={sidebarCollapsed ? "Lebarkan sidebar" : "Ciutkan sidebar"}
-              title={sidebarCollapsed ? "Lebarkan" : "Ciutkan"}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-3 text-sm text-on-surface-variant hover:bg-surface-container hover:text-on-surface focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <PanelLeftClose aria-hidden="true" size={17} className="sidebar-icon-expanded shrink-0" />
-              <PanelLeftOpen aria-hidden="true" size={17} className="sidebar-icon-collapsed shrink-0" />
-              <span className="sidebar-label">Ciutkan</span>
-            </button>
           </div>
         </div>
       </aside>
@@ -276,7 +286,6 @@ export function AppShell({
                 {auditorName} · {branchName}
               </p>
               <SignOutButton />
-              <ThemeSwitcher />
             </div>
           </nav>
         )}
@@ -286,7 +295,9 @@ export function AppShell({
         <div className="print:hidden">
           <MasterDataStatus />
         </div>
-        {children}
+        <div key={pathname} className="page-enter">
+          {children}
+        </div>
       </main>
     </div>
   );

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useMasterData } from "@/app/(workspace)/providers";
+import { DateField } from "@/components/date-field";
 import { SelectField } from "@/components/select-field";
 import {
   formatConfirmationDate,
@@ -143,11 +144,10 @@ export function ConfirmationPreview() {
           </div>
           <label className="grid max-w-sm gap-1.5 text-sm text-on-surface">
             <span className="font-medium">Tanggal tanda tangan</span>
-            <input
-              type="date"
+            <DateField
               value={signatureDate}
-              onChange={(event) => setSignatureDate(event.target.value)}
-              className="min-h-11 rounded-md border border-outline-variant bg-surface-container-lowest px-3 font-mono text-sm outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
+              onValueChange={setSignatureDate}
+              className="min-h-11 text-sm"
             />
           </label>
         </div>

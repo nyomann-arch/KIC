@@ -42,12 +42,14 @@ temuan per Maker/Unit, dan tindak lanjut Open lintas periode yang diurutkan
 berdasarkan aging.
 
 Ruang kerja memakai sidebar yang dapat diciutkan di layar desktop dan navbar
-bermenu di layar lebih kecil. Tema Terang, Gelap, atau Sistem serta keadaan
-sidebar disimpan lokal di browser. Dropdown form memakai listbox yang dapat
-dioperasikan dengan keyboard; daftar kode kontrol juga dapat dicari. Tabel
-lebar tetap berupa tabel dengan gulir horizontal pada layar sempit. Grafik
-dashboard dan pustaka Excel dimuat hanya pada route atau aksi yang
-membutuhkannya.
+bermenu di layar lebih kecil; keadaan sidebar disimpan lokal di browser.
+Dropdown form memakai listbox Radix Select yang dapat dioperasikan dengan
+keyboard; daftar kode kontrol juga dapat dicari. Pemilih tanggal dan bulan
+memakai grid kalender/popover Radix Popover dengan format nilai ISO. Tabel
+lebar tetap berupa tabel dengan gulir horizontal pada layar sempit. Antarmuka
+memakai animasi mikro (transisi halaman, hover kartu, angka count-up) yang
+menghormati `prefers-reduced-motion`. Grafik dashboard dan pustaka Excel
+dimuat hanya pada route atau aksi yang membutuhkannya.
 
 `npm test` menjalankan tes logika TypeScript/JavaScript; tes generator seed
 Python dijalankan terpisah dengan perintah `unittest` di atas.

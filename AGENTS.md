@@ -15,3 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Catatan proyek KIC
+
+- Verifikasi: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+- Folder `docs/` dan `tests/test_seed_from_excel.py` adalah dokumentasi/tes internal yang diabaikan Git; `README.md` menjelaskan cakupannya.
+- Aplikasi hanya mode terang (dark mode telah dihapus); state UI yang tersisa hanya lebar sidebar di `localStorage`.
+- Komponen form bersama: `SelectField` (Radix Select), `DateField`/`MonthField` (Radix Popover). Jangan kembalikan input `type="date"`/`type="month"` native.
+- `exceljs` dan `recharts` wajib tetap lazy-load (`await import()` / `next/dynamic`); jangan impor statis.

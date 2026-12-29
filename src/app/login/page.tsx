@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BrandMark } from "@/components/brand-mark";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
 import LoginForm from "./login-form";
 
@@ -55,7 +54,6 @@ async function LoginContent({
           </p>
         </header>
 
-        <ThemeSwitcher className="mb-5" />
         <h1 className="mb-5 font-display text-headline-md text-on-surface">
           Masuk ke ruang kerja
         </h1>

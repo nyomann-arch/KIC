@@ -5,7 +5,6 @@ import { AppShell } from "@/app/(workspace)/app-shell";
 import { QueryProviders } from "@/app/(workspace)/providers";
 import { SignOutButton } from "@/app/(workspace)/sign-out-button";
 import { BrandMark } from "@/components/brand-mark";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 import type { AuditorProfile } from "@/lib/kic-types";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsClient } from "./settings-client";
@@ -105,7 +104,6 @@ async function SettingsContent() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <ThemeSwitcher />
               <SignOutButton />
             </div>
           </header>

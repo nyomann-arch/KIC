@@ -4,8 +4,7 @@ import {
   DM_Mono,
   DM_Sans,
 } from "next/font/google";
-import { ThemeSync } from "@/components/theme-sync";
-import { themeBootScript } from "@/lib/theme";
+import { sidebarBootScript } from "@/lib/sidebar";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -52,8 +51,7 @@ export default function RootLayout({
       className={`${bricolage.variable} ${dmSans.variable} ${dmMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
-        <ThemeSync />
+        <script dangerouslySetInnerHTML={{ __html: sidebarBootScript }} />
         {children}
       </body>
     </html>
