@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
@@ -7,6 +8,10 @@ import { BrandMark } from "@/components/brand-mark";
 import type { AuditorProfile } from "@/lib/kic-types";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsClient } from "./settings-client";
+
+export const metadata: Metadata = {
+  title: "Profil & Kamus",
+};
 
 function SettingsLoading() {
   return (

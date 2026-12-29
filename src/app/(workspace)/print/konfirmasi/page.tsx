@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import { ExportPanel } from "./export-panel";
 import { ConfirmationPreview } from "./confirmation-preview";
+
+export const metadata: Metadata = {
+  title: "Konfirmasi & Export",
+};
 
 export default function KonfirmasiPage() {
   return (

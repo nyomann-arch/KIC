@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { KertasKerjaWorkspace } from "./workspace";
+
+export const metadata: Metadata = {
+  title: "Kertas Kerja",
+};
 
 type PageProps = {
   searchParams: Promise<{ periode?: string | string[] }>;
