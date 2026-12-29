@@ -5,6 +5,7 @@ import {
   DM_Sans,
 } from "next/font/google";
 import { sidebarBootScript } from "@/lib/sidebar";
+import { QueryProviders } from "@/app/(workspace)/providers";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -52,7 +53,7 @@ export default function RootLayout({
     >
       <body className="min-h-full">
         <script dangerouslySetInnerHTML={{ __html: sidebarBootScript }} />
-        {children}
+        <QueryProviders>{children}</QueryProviders>
       </body>
     </html>
   );

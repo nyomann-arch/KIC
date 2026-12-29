@@ -37,6 +37,7 @@ import type {
   MasterRiskName,
 } from "@/lib/kic-types";
 import { useMasterData } from "@/app/(workspace)/providers";
+import { kkpEntriesQueryKey, useKkpEntries } from "@/lib/use-kkp-entries";
 import {
   createMonthlyDraft,
   deleteKkpEntry,
@@ -162,18 +163,6 @@ function fromEntry(entry: KkpEntry): EntryForm {
     remarks: entry.remarks ?? "",
     link_bukti: entry.link_bukti ?? "",
   };
-}
-
-async function loadEntries(period: string): Promise<KkpEntry[]> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("kkp_entries")
-    .select("*")
-    .eq("periode_bulan", `${period}-01`)
-    .order("kode_kontrol")
-    .order("nik_maker");
-  if (error) throw new Error("Daftar kertas kerja gagal dimuat.");
-  return data;
 }
 
 async function loadErSamples(period: string): Promise<ErSampleItem[]> {
@@ -320,23 +309,20 @@ function EntryDrawer({
         .map((lookup) => ({ value: lookup.nilai, label: lookup.nilai })),
     [lookups],
   );
-  const makerNiks = useMemo(
+  const employeeNames = useMemo(
     () =>
-      Array.from(
-        new Set(
-          employees
-            .filter((employee) => employee.is_active)
-            .map((employee) => employee.nik)
-            .concat(
-              form.nik_maker &&
-                !employees.some((employee) => employee.nik === form.nik_maker)
-                ? [form.nik_maker]
-                : [],
-            ),
-        ),
-      ),
-    [employees, form.nik_maker],
+      new Map(employees.map((employee) => [employee.nik, employee.nama])),
+    [employees],
   );
+  const makerNiks = useMemo(() => {
+    const niks = employees
+      .filter((employee) => employee.is_active)
+      .map((employee) => employee.nik);
+    if (form.nik_maker && !employeeNames.has(form.nik_maker)) {
+      niks.push(form.nik_maker);
+    }
+    return Array.from(new Set(niks));
+  }, [employees, employeeNames, form.nik_maker]);
   const isCardControl =
     selectedControl?.statis_dinamis?.toLocaleLowerCase("id") === "kartu";
 
@@ -361,11 +347,11 @@ function EntryDrawer({
   }
 
   function updateMakerNik(nik: string) {
-    const employee = employees.find((item) => item.nik === nik);
     setForm((current) => ({
       ...current,
       nik_maker: nik,
-      nama_maker: employee?.nama ?? (nik ? current.nama_maker : ""),
+      nama_maker:
+        employeeNames.get(nik) ?? (nik ? current.nama_maker : ""),
     }));
   }
 
@@ -639,14 +625,11 @@ function EntryDrawer({
                     className={`${inputClass} font-mono`}
                   />
                   <datalist id="kkp-employees">
-                    {makerNiks.map((nik) => {
-                      const employee = employees.find((item) => item.nik === nik);
-                      return (
-                        <option key={nik} value={nik}>
-                          {employee?.nama ?? form.nama_maker}
-                        </option>
-                      );
-                    })}
+                    {makerNiks.map((nik) => (
+                      <option key={nik} value={nik}>
+                        {employeeNames.get(nik) ?? form.nama_maker}
+                      </option>
+                    ))}
                   </datalist>
                 </Field>
                 <Field label="Nama Maker">
@@ -953,14 +936,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
   const closeDrawer = useCallback(() => setEditingEntry(undefined), []);
   const { data: masterData, error: masterError, isLoading: masterLoading } =
     useMasterData();
-  const entriesQuery = useQuery({
-    queryKey: ["kkp-entries", period],
-    queryFn: () => loadEntries(period),
-    staleTime: Infinity,
-    gcTime: Infinity,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
+  const entriesQuery = useKkpEntries(period);
   const erSamplesQuery = useQuery({
     queryKey: ["er-samples", period],
     queryFn: () => loadErSamples(period),
@@ -1042,7 +1018,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
         return;
       }
       queryClient.setQueryData<KkpEntry[]>(
-        ["kkp-entries", period],
+        kkpEntriesQueryKey(period),
         (current) => [...(current ?? []), ...result.data],
       );
       setFeedback({ kind: "success", message: result.message });
@@ -1065,7 +1041,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
     const idsToUpdate = new Set(ids);
     setFeedback(null);
     setIsMarkingNihil(true);
-    const queryKey = ["kkp-entries", period];
+    const queryKey = kkpEntriesQueryKey(period);
     const previous = queryClient.getQueryData<KkpEntry[]>(queryKey);
 
     queryClient.setQueryData<KkpEntry[]>(queryKey, (current) =>
@@ -1132,7 +1108,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
   }
 
   function handleSaved(entry: KkpEntry) {
-    queryClient.setQueryData<KkpEntry[]>(["kkp-entries", period], (current) => {
+    queryClient.setQueryData<KkpEntry[]>(kkpEntriesQueryKey(period), (current) => {
       const rows = current ?? [];
       const exists = rows.some((item) => item.id === entry.id);
       return exists
@@ -1148,7 +1124,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
   }
 
   function handleDeleted(id: string) {
-    queryClient.setQueryData<KkpEntry[]>(["kkp-entries", period], (current) =>
+    queryClient.setQueryData<KkpEntry[]>(kkpEntriesQueryKey(period), (current) =>
       (current ?? []).filter((item) => item.id !== id),
     );
     setSelectedIds((current) => {

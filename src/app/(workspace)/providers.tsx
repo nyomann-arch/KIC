@@ -5,6 +5,7 @@ import {
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
+import { usePathname } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { MasterData } from "@/lib/kic-types";
@@ -51,9 +52,11 @@ async function loadMasterData(): Promise<MasterData> {
 }
 
 function MasterDataLoader({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const query = useQuery({
     queryKey: ["master-data"],
     queryFn: loadMasterData,
+    enabled: pathname !== "/login",
     staleTime: Infinity,
     gcTime: Infinity,
     retry: false,
@@ -64,7 +67,7 @@ function MasterDataLoader({ children }: { children: React.ReactNode }) {
     <MasterDataContext.Provider
       value={{
         data: query.data,
-        isLoading: query.isPending,
+        isLoading: query.isLoading,
         error: query.error,
       }}
     >

@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/app/(workspace)/app-shell";
-import { QueryProviders } from "@/app/(workspace)/providers";
 import { SignOutButton } from "@/app/(workspace)/sign-out-button";
 import { BrandMark } from "@/components/brand-mark";
 import type { AuditorProfile } from "@/lib/kic-types";
@@ -79,38 +78,34 @@ async function SettingsContent() {
     <SettingsClient profile={profile} userId={user.id} />
   );
 
-  return (
-    <QueryProviders>
-      {profile ? (
-        <AppShell
-          branchName={`${profile.kode_cabang} · ${profile.nama_cabang}`}
-          auditorName={profile.nama_bic}
-          initialPeriod={`${periodParts.year}-${periodParts.month}`}
-        >
-          {settings}
-        </AppShell>
-      ) : (
-        <main className="mx-auto min-h-screen w-full max-w-5xl px-5 py-10 sm:px-8">
-          <header className="flex items-center justify-between border-b border-outline-variant pb-5">
-            <div className="flex items-center gap-3">
-              <BrandMark size={40} className="size-10" />
-              <div>
-                <p className="font-display text-lg font-semibold text-primary">
-                  KIC
-                </p>
-                <p className="font-mono text-xs text-on-surface-variant">
-                  Penyiapan ruang kerja
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <SignOutButton />
-            </div>
-          </header>
-          {settings}
-        </main>
-      )}
-    </QueryProviders>
+  return profile ? (
+    <AppShell
+      branchName={`${profile.kode_cabang} · ${profile.nama_cabang}`}
+      auditorName={profile.nama_bic}
+      initialPeriod={`${periodParts.year}-${periodParts.month}`}
+    >
+      {settings}
+    </AppShell>
+  ) : (
+    <main className="mx-auto min-h-screen w-full max-w-5xl px-5 py-10 sm:px-8">
+      <header className="flex items-center justify-between border-b border-outline-variant pb-5">
+        <div className="flex items-center gap-3">
+          <BrandMark size={40} className="size-10" />
+          <div>
+            <p className="font-display text-lg font-semibold text-primary">
+              KIC
+            </p>
+            <p className="font-mono text-xs text-on-surface-variant">
+              Penyiapan ruang kerja
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <SignOutButton />
+        </div>
+      </header>
+      {settings}
+    </main>
   );
 }
 

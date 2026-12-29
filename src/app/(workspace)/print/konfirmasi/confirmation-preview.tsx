@@ -1,7 +1,6 @@
 "use client";
 
 import { Printer } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useMasterData } from "@/app/(workspace)/providers";
@@ -13,8 +12,7 @@ import {
   getInspectionDateRange,
   type ConfirmationStatusFilter,
 } from "@/lib/konfirmasiPrint";
-import type { KkpEntry } from "@/lib/kic-types";
-import { createClient } from "@/lib/supabase/client";
+import { useKkpEntries } from "@/lib/use-kkp-entries";
 
 const statusFilters: ConfirmationStatusFilter[] = [
   "Semua temuan",
@@ -43,18 +41,6 @@ function currentJakartaPeriod() {
   return `${values.year}-${values.month}`;
 }
 
-async function loadPrintEntries(period: string): Promise<KkpEntry[]> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("kkp_entries")
-    .select("*")
-    .eq("periode_bulan", `${period}-01`)
-    .order("kode_kontrol")
-    .order("nik_maker");
-  if (error) throw new Error("Data konfirmasi gagal dimuat.");
-  return data;
-}
-
 export function ConfirmationPreview() {
   const { data: masterData, error: masterError, isLoading: masterLoading } =
     useMasterData();
@@ -64,14 +50,7 @@ export function ConfirmationPreview() {
     requestedPeriod && /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedPeriod)
       ? requestedPeriod
       : currentJakartaPeriod();
-  const entriesQuery = useQuery({
-    queryKey: ["confirmation-entries", period],
-    queryFn: () => loadPrintEntries(period),
-    staleTime: Infinity,
-    gcTime: Infinity,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
+  const entriesQuery = useKkpEntries(period);
   const entries = entriesQuery.data ?? [];
   const [statusFilter, setStatusFilter] =
     useState<ConfirmationStatusFilter>("Semua temuan");

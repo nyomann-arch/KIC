@@ -20,6 +20,8 @@ import {
   type DashboardEntry,
   type FindingGroupBy,
 } from "@/lib/dashboardMetrics";
+import type { KkpEntry } from "@/lib/kic-types";
+import { useKkpEntries } from "@/lib/use-kkp-entries";
 import { createClient } from "@/lib/supabase/client";
 
 const DashboardCharts = dynamic(
@@ -44,28 +46,7 @@ const DashboardCharts = dynamic(
 
 const dashboardColumns =
   "id, periode_bulan, kode_kontrol, tanggal_periksa, target_date, nik_maker, nama_maker, status, jumlah_temuan, pokok_temuan";
-const emptyEntries: DashboardEntry[] = [];
-
-async function fetchCurrentPeriod(period: string): Promise<DashboardEntry[]> {
-  const supabase = createClient();
-  const entries: DashboardEntry[] = [];
-  let offset = 0;
-
-  while (true) {
-    const { data, error } = await supabase
-      .from("kkp_entries")
-      .select(dashboardColumns)
-      .eq("periode_bulan", `${period}-01`)
-      .order("kode_kontrol")
-      .order("nik_maker")
-      .range(offset, offset + 999);
-    if (error) throw new Error("Ringkasan periode gagal dimuat.");
-    const page = (data ?? []) as DashboardEntry[];
-    entries.push(...page);
-    if (page.length < 1000) return entries;
-    offset += page.length;
-  }
-}
+const emptyEntries: KkpEntry[] = [];
 
 async function fetchOpenFollowUps(): Promise<DashboardEntry[]> {
   const supabase = createClient();
@@ -151,14 +132,7 @@ export function DashboardClient() {
   const { data: masterData } = useMasterData();
   const [findingGroupBy, setFindingGroupBy] = useState<FindingGroupBy>("Maker");
   const [agingFilter, setAgingFilter] = useState<AgingFilter>("Semua usia");
-  const periodQuery = useQuery({
-    queryKey: ["dashboard-period", period],
-    queryFn: () => fetchCurrentPeriod(period),
-    staleTime: 0,
-    gcTime: Infinity,
-    retry: false,
-    refetchOnWindowFocus: true,
-  });
+  const periodQuery = useKkpEntries(period);
   const openQuery = useQuery({
     queryKey: ["dashboard-open-follow-ups"],
     queryFn: fetchOpenFollowUps,

@@ -13,7 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   createBranchEmployee,
@@ -34,6 +34,11 @@ import { createClient } from "@/lib/supabase/client";
 type ProfileFields = Omit<AuditorProfile, "user_id">;
 type SettingsTab = "profile" | "employees" | "controls" | "lookups";
 type Feedback = { kind: "success" | "error"; message: string };
+
+const emptyEmployees: MasterEmployee[] = [];
+const emptyControls: MasterControl[] = [];
+const emptyRiskNames: MasterRiskName[] = [];
+const emptyLookups: MasterLookupOption[] = [];
 
 const tabs: Array<{
   id: SettingsTab;
@@ -407,30 +412,50 @@ export function SettingsClient({
     }
   }
 
-  const employees = (masterData.data?.employees ?? []).filter(
-    (employee) => employee.is_branch_local,
+  const employees = useMemo(
+    () =>
+      (masterData.data?.employees ?? emptyEmployees).filter(
+        (employee) => employee.is_branch_local,
+      ),
+    [masterData.data?.employees],
   );
-  const controls = masterData.data?.controls ?? [];
-  const riskNames = masterData.data?.riskNames ?? [];
-  const lookups = masterData.data?.lookups ?? [];
+  const controls = masterData.data?.controls ?? emptyControls;
+  const riskNames = masterData.data?.riskNames ?? emptyRiskNames;
+  const lookups = masterData.data?.lookups ?? emptyLookups;
+  const riskNamesByCode = useMemo(() => {
+    const map = new Map<string, MasterRiskName[]>();
+    for (const risk of riskNames) {
+      const list = map.get(risk.kode);
+      if (list) list.push(risk);
+      else map.set(risk.kode, [risk]);
+    }
+    return map;
+  }, [riskNames]);
   const controlTerm = controlSearch.trim().toLocaleLowerCase("id");
-  const filteredControls = controls.filter((control) => {
-    if (!controlTerm) return true;
-    return [
-      control.kode,
-      control.proses,
-      control.sub_proses,
-      control.unit,
-      ...riskNames
-        .filter((risk) => risk.kode === control.kode)
-        .map((risk) => risk.risk_name),
-    ].some((value) => value?.toLocaleLowerCase("id").includes(controlTerm));
-  });
+  const filteredControls = useMemo(() => {
+    if (!controlTerm) return controls;
+    return controls.filter((control) => {
+      const riskTexts = (riskNamesByCode.get(control.kode) ?? []).map(
+        (risk) => risk.risk_name,
+      );
+      return [
+        control.kode,
+        control.proses,
+        control.sub_proses,
+        control.unit,
+        ...riskTexts,
+      ].some((value) => value?.toLocaleLowerCase("id").includes(controlTerm));
+    });
+  }, [controls, controlTerm, riskNamesByCode]);
   const lookupTerm = lookupSearch.trim().toLocaleLowerCase("id");
-  const filteredLookups = lookups.filter((lookup) =>
-    [lookup.kategori, lookup.nilai, lookup.parent ?? ""].some((value) =>
-      value.toLocaleLowerCase("id").includes(lookupTerm),
-    ),
+  const filteredLookups = useMemo(
+    () =>
+      lookups.filter((lookup) =>
+        [lookup.kategori, lookup.nilai, lookup.parent ?? ""].some((value) =>
+          value.toLocaleLowerCase("id").includes(lookupTerm),
+        ),
+      ),
+    [lookups, lookupTerm],
   );
 
   return (

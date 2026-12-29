@@ -3,7 +3,6 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "./app-shell";
-import { QueryProviders } from "./providers";
 
 function WorkspaceLoading() {
   return (
@@ -75,15 +74,13 @@ async function WorkspaceContent({
   const initialPeriod = `${periodParts.year}-${periodParts.month}`;
 
   return (
-    <QueryProviders>
-      <AppShell
-        branchName={`${profile.kode_cabang} · ${profile.nama_cabang}`}
-        auditorName={profile.nama_bic}
-        initialPeriod={initialPeriod}
-      >
-        {children}
-      </AppShell>
-    </QueryProviders>
+    <AppShell
+      branchName={`${profile.kode_cabang} · ${profile.nama_cabang}`}
+      auditorName={profile.nama_bic}
+      initialPeriod={initialPeriod}
+    >
+      {children}
+    </AppShell>
   );
 }
 
