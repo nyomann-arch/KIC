@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Bricolage_Grotesque,
   DM_Mono,
@@ -6,6 +6,7 @@ import {
 } from "next/font/google";
 import { sidebarBootScript } from "@/lib/sidebar";
 import { QueryProviders } from "@/app/(workspace)/providers";
+import { PwaUpdater } from "@/components/pwa-updater";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -25,6 +26,7 @@ const dmMono = DM_Mono({
 });
 
 export const metadata: Metadata = {
+  applicationName: "KIC",
   title: {
     default: "KIC — Kertas Kerja Internal Control",
     template: "%s | KIC",
@@ -38,6 +40,18 @@ export const metadata: Metadata = {
       follow: false,
     },
   },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "KIC",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f9f9f6",
 };
 
 export default function RootLayout({
@@ -54,6 +68,7 @@ export default function RootLayout({
       <body className="min-h-full">
         <script dangerouslySetInnerHTML={{ __html: sidebarBootScript }} />
         <QueryProviders>{children}</QueryProviders>
+        <PwaUpdater />
       </body>
     </html>
   );
