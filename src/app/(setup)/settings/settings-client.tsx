@@ -15,12 +15,15 @@ import {
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { localDateStamp } from "@/lib/dates";
+import { fetchAllPages } from "@/lib/fetch-all";
 import {
   createBranchEmployee,
   deleteBranchEmployee,
   saveAuditorProfile,
   updateBranchEmployee,
 } from "./actions";
+import { ConfirmAction } from "@/components/confirm-action";
 import { useMasterData } from "@/app/(workspace)/providers";
 import type {
   AuditorProfile,
@@ -117,37 +120,6 @@ function FormField({
   );
 }
 
-async function fetchAllRows<T>(
-  fetchPage: (
-    from: number,
-    to: number,
-  ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
-): Promise<T[]> {
-  const rows: T[] = [];
-  let offset = 0;
-
-  while (true) {
-    const { data, error } = await fetchPage(offset, offset + 999);
-    if (error) throw new Error(error.message);
-
-    const page = data ?? [];
-    rows.push(...page);
-    if (page.length < 1000) return rows;
-    offset += page.length;
-  }
-}
-
-function localDateStamp() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}-${values.day}`;
-}
-
 export function SettingsClient({
   profile,
   userId,
@@ -158,6 +130,13 @@ export function SettingsClient({
   const router = useRouter();
   const queryClient = useQueryClient();
   const masterData = useMasterData();
+  const employees = useMemo(
+    () =>
+      (masterData.data?.employees ?? emptyEmployees).filter(
+        (employee) => employee.is_branch_local,
+      ),
+    [masterData.data?.employees],
+  );
   const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
   const [profileForm, setProfileForm] = useState(() => profileFields(profile));
   const [profileFeedback, setProfileFeedback] = useState<Feedback | null>(null);
@@ -166,6 +145,8 @@ export function SettingsClient({
   const [employeeNik, setEmployeeNik] = useState("");
   const [employeeName, setEmployeeName] = useState("");
   const [editingNik, setEditingNik] = useState<string | null>(null);
+  const [pendingDeleteNik, setPendingDeleteNik] = useState<string | null>(null);
+  const [isDeletingEmployee, setIsDeletingEmployee] = useState(false);
   const [employeeFeedback, setEmployeeFeedback] = useState<Feedback | null>(
     null,
   );
@@ -255,15 +236,18 @@ export function SettingsClient({
   }
 
   async function removeEmployee(employee: MasterEmployee) {
-    if (
-      !window.confirm(
-        `Hapus ${employee.nama} (${employee.nik}) dari daftar pegawai lokal?`,
-      )
-    ) {
+    setPendingDeleteNik(employee.nik);
+  }
+
+  async function confirmRemoveEmployee() {
+    const employee = employees.find((item) => item.nik === pendingDeleteNik);
+    if (!employee) {
+      setPendingDeleteNik(null);
       return;
     }
 
     setEmployeeFeedback(null);
+    setIsDeletingEmployee(true);
     try {
       const result = await deleteBranchEmployee(employee.nik);
       if (!result.ok) {
@@ -271,6 +255,8 @@ export function SettingsClient({
         return;
       }
       setEmployeeFeedback({ kind: "success", message: result.message });
+      setPendingDeleteNik(null);
+      if (editingNik === employee.nik) resetEmployeeForm();
       await queryClient.invalidateQueries({ queryKey: ["master-data"] });
     } catch (error) {
       setEmployeeFeedback({
@@ -280,6 +266,8 @@ export function SettingsClient({
             ? `Pegawai gagal dihapus: ${error.message}`
             : "Pegawai gagal dihapus karena layanan tidak dapat dihubungi.",
       });
+    } finally {
+      setIsDeletingEmployee(false);
     }
   }
 
@@ -313,35 +301,35 @@ export function SettingsClient({
           .select("*")
           .eq("user_id", user.id)
           .single(),
-        fetchAllRows<MasterControl>((from, to) =>
+        fetchAllPages<MasterControl>((from, to) =>
           supabase
             .from("master_controls")
             .select("*")
             .order("kode")
             .range(from, to),
         ),
-        fetchAllRows<MasterRiskName>((from, to) =>
+        fetchAllPages<MasterRiskName>((from, to) =>
           supabase
             .from("master_control_risk_names")
             .select("*")
             .order("id")
             .range(from, to),
         ),
-        fetchAllRows<MasterEmployee>((from, to) =>
+        fetchAllPages<MasterEmployee>((from, to) =>
           supabase
             .from("master_employees")
             .select("*")
             .order("nik")
             .range(from, to),
         ),
-        fetchAllRows<MasterLookupOption>((from, to) =>
+        fetchAllPages<MasterLookupOption>((from, to) =>
           supabase
             .from("master_lookup_options")
             .select("*")
             .order("id")
             .range(from, to),
         ),
-        fetchAllRows<Record<string, unknown>>((from, to) =>
+        fetchAllPages<Record<string, unknown>>((from, to) =>
           supabase
             .from("kkp_entries")
             .select("*")
@@ -349,7 +337,7 @@ export function SettingsClient({
             .order("id")
             .range(from, to),
         ),
-        fetchAllRows<Record<string, unknown>>((from, to) =>
+        fetchAllPages<Record<string, unknown>>((from, to) =>
           supabase
             .from("er_sample_imports")
             .select("*")
@@ -357,7 +345,7 @@ export function SettingsClient({
             .order("id")
             .range(from, to),
         ),
-        fetchAllRows<Record<string, unknown>>((from, to) =>
+        fetchAllPages<Record<string, unknown>>((from, to) =>
           supabase
             .from("er_sample_items")
             .select("*")
@@ -412,13 +400,6 @@ export function SettingsClient({
     }
   }
 
-  const employees = useMemo(
-    () =>
-      (masterData.data?.employees ?? emptyEmployees).filter(
-        (employee) => employee.is_branch_local,
-      ),
-    [masterData.data?.employees],
-  );
   const controls = masterData.data?.controls ?? emptyControls;
   const riskNames = masterData.data?.riskNames ?? emptyRiskNames;
   const lookups = masterData.data?.lookups ?? emptyLookups;
@@ -742,6 +723,20 @@ export function SettingsClient({
               <p className="px-3 py-3 font-mono text-xs text-on-surface-variant">
                 {employees.length} pegawai lokal
               </p>
+            </div>
+          )}
+          {pendingDeleteNik && (
+            <div className="mt-3">
+              <ConfirmAction
+                message={`Hapus ${employees.find((employee) => employee.nik === pendingDeleteNik)?.nama ?? "pegawai ini"} dari daftar pegawai lokal?`}
+                confirmLabel="Ya, hapus"
+                cancelLabel="Batal"
+                busy={isDeletingEmployee}
+                busyLabel="Menghapus..."
+                destructive
+                onConfirm={() => void confirmRemoveEmployee()}
+                onCancel={() => setPendingDeleteNik(null)}
+              />
             </div>
           )}
         </section>

@@ -6,7 +6,8 @@ import { AppShell } from "@/app/(workspace)/app-shell";
 import { SignOutButton } from "@/app/(workspace)/sign-out-button";
 import { BrandMark } from "@/components/brand-mark";
 import type { AuditorProfile } from "@/lib/kic-types";
-import { createClient } from "@/lib/supabase/server";
+import { getAuditorContext } from "@/lib/auditor-context";
+import { jakartaPeriod } from "@/lib/dates";
 import { SettingsClient } from "./settings-client";
 
 export const metadata: Metadata = {
@@ -26,13 +27,9 @@ function SettingsLoading() {
 
 async function SettingsContent() {
   await connection();
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const context = await getAuditorContext();
 
-  if (authError) {
+  if (context.kind === "auth-error") {
     return (
       <main
         role="alert"
@@ -43,17 +40,8 @@ async function SettingsContent() {
       </main>
     );
   }
-  if (!user) redirect("/login");
-
-  const { data, error } = await supabase
-    .from("auditor_profile")
-    .select(
-      "user_id, nik_bic, nama_bic, kode_cabang, nama_cabang, area, default_bosm, default_bm, default_ricm",
-    )
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (error) {
+  if (context.kind === "unauthenticated") redirect("/login");
+  if (context.kind === "profile-error") {
     return (
       <main
         role="alert"
@@ -65,29 +53,24 @@ async function SettingsContent() {
     );
   }
 
-  const profile = data as AuditorProfile | null;
-  const periodParts = new Intl.DateTimeFormat("en", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-  })
-    .formatToParts(new Date())
-    .reduce<Record<string, string>>((parts, part) => {
-      if (part.type === "year" || part.type === "month") {
-        parts[part.type] = part.value;
-      }
-      return parts;
-    }, {});
-
-  const settings = (
-    <SettingsClient profile={profile} userId={user.id} />
-  );
+  const profile = (context.kind === "ready"
+    ? context.profile
+    : null) as AuditorProfile | null;
+  const userId =
+    context.kind === "ready" || context.kind === "profile-missing"
+      ? context.userId
+      : null;
+  const settings = userId ? (
+    <SettingsClient profile={profile} userId={userId} />
+  ) : null;
 
   return profile ? (
     <AppShell
       branchName={`${profile.kode_cabang} · ${profile.nama_cabang}`}
       auditorName={profile.nama_bic}
-      initialPeriod={`${periodParts.year}-${periodParts.month}`}
+      initialPeriod={
+        context.kind === "ready" ? context.initialPeriod : jakartaPeriod()
+      }
     >
       {settings}
     </AppShell>

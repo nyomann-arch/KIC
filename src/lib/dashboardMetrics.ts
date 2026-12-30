@@ -1,4 +1,4 @@
-import type { KkpEntry, KkpStatus, MasterControl } from "@/lib/kic-types";
+import type { KkpEntry, KkpEntryMetrics, KkpStatus, MasterControl } from "@/lib/kic-types";
 
 export type DashboardEntry = Pick<
   KkpEntry,
@@ -29,7 +29,7 @@ const dashboardDateFormatter = new Intl.DateTimeFormat("id-ID", {
   timeZone: "UTC",
 });
 
-export function getStatusCounts(entries: DashboardEntry[]): StatusCount[] {
+export function getStatusCounts(entries: KkpEntryMetrics[]): StatusCount[] {
   const counts: Record<KkpStatus, number> = {
     Nihil: 0,
     "N/A": 0,
@@ -41,7 +41,7 @@ export function getStatusCounts(entries: DashboardEntry[]): StatusCount[] {
 }
 
 export function getFindingGroups(
-  entries: DashboardEntry[],
+  entries: KkpEntryMetrics[],
   controls: MasterControl[],
   groupBy: FindingGroupBy,
 ): FindingGroup[] {
@@ -133,13 +133,3 @@ export function formatDashboardDate(value: string | null) {
   return dashboardDateFormatter.format(date);
 }
 
-export function getJakartaDate(now = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}-${values.day}`;
-}

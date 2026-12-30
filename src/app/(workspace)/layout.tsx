@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getAuditorContext } from "@/lib/auditor-context";
 import { AppShell } from "./app-shell";
 
 function WorkspaceLoading() {
@@ -21,13 +21,9 @@ async function WorkspaceContent({
   children: React.ReactNode;
 }) {
   await connection();
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const context = await getAuditorContext();
 
-  if (authError) {
+  if (context.kind === "auth-error") {
     return (
       <main
         role="alert"
@@ -38,15 +34,8 @@ async function WorkspaceContent({
       </main>
     );
   }
-  if (!user) redirect("/login");
-
-  const { data: profile, error: profileError } = await supabase
-    .from("auditor_profile")
-    .select("nama_bic, kode_cabang, nama_cabang")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (profileError) {
+  if (context.kind === "unauthenticated") redirect("/login");
+  if (context.kind === "profile-error") {
     return (
       <main
         role="alert"
@@ -57,27 +46,13 @@ async function WorkspaceContent({
       </main>
     );
   }
-  if (!profile) redirect("/settings");
-
-  const periodParts = new Intl.DateTimeFormat("en", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-  })
-    .formatToParts(new Date())
-    .reduce<Record<string, string>>((parts, part) => {
-      if (part.type === "year" || part.type === "month") {
-        parts[part.type] = part.value;
-      }
-      return parts;
-    }, {});
-  const initialPeriod = `${periodParts.year}-${periodParts.month}`;
+  if (context.kind === "profile-missing") redirect("/settings");
 
   return (
     <AppShell
-      branchName={`${profile.kode_cabang} · ${profile.nama_cabang}`}
-      auditorName={profile.nama_bic}
-      initialPeriod={initialPeriod}
+      branchName={`${context.profile.kode_cabang} · ${context.profile.nama_cabang}`}
+      auditorName={context.profile.nama_bic}
+      initialPeriod={context.initialPeriod}
     >
       {children}
     </AppShell>

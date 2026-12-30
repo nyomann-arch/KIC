@@ -11,15 +11,18 @@ import {
 } from "react";
 import { DateField } from "@/components/date-field";
 import { SelectField } from "@/components/select-field";
+import { jakartaDate } from "@/lib/dates";
 import type {
   AuditorProfile,
   KkpEntry,
+  KkpEntryList,
   KkpStatus,
   MasterControl,
   MasterEmployee,
   MasterLookupOption,
   MasterRiskName,
 } from "@/lib/kic-types";
+import { useKkpEntryDetail } from "@/lib/use-kkp-entries";
 import { deleteKkpEntry, saveKkpEntry } from "./actions";
 import { FeedbackBanner, statusOptions, type Feedback } from "./kkp-ui";
 
@@ -53,24 +56,13 @@ type EntryForm = {
   link_bukti: string;
 };
 
-function localDate() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}-${values.day}`;
-}
-
 function emptyForm(
   profile: AuditorProfile,
   firstControl: MasterControl | undefined,
 ): EntryForm {
   return {
     kode_kontrol: firstControl?.kode ?? "",
-    tanggal_periksa: localDate(),
+    tanggal_periksa: jakartaDate(),
     nik_maker: "",
     nama_maker: "",
     bosm_os_oo: profile.default_bosm ?? "",
@@ -152,7 +144,7 @@ function Field({
 const inputClass =
   "min-h-10 w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3 text-sm text-on-surface outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20";
 
-export function EntryDrawer({
+function EntryDrawerForm({
   period,
   entry,
   profile,
@@ -841,5 +833,96 @@ export function EntryDrawer({
         </form>
       </section>
     </div>
+  );
+}
+
+export function EntryDrawer({
+  period,
+  entry,
+  profile,
+  controls,
+  riskNames,
+  employees,
+  lookups,
+  onClose,
+  onSaved,
+  onDeleted,
+}: {
+  period: string;
+  entry: KkpEntryList | null;
+  profile: AuditorProfile;
+  controls: MasterControl[];
+  riskNames: MasterRiskName[];
+  employees: MasterEmployee[];
+  lookups: MasterLookupOption[];
+  onClose: () => void;
+  onSaved: (entry: KkpEntry) => void;
+  onDeleted: (id: string) => void;
+}) {
+  const detailQuery = useKkpEntryDetail(entry?.id ?? null);
+
+  if (entry === null) {
+    return (
+      <EntryDrawerForm
+        period={period}
+        entry={null}
+        profile={profile}
+        controls={controls}
+        riskNames={riskNames}
+        employees={employees}
+        lookups={lookups}
+        onClose={onClose}
+        onSaved={onSaved}
+        onDeleted={onDeleted}
+      />
+    );
+  }
+
+  if (detailQuery.isLoading) {
+    return (
+      <div className="fixed inset-0 z-50 flex justify-end bg-on-background/35">
+        <div className="flex h-full w-full max-w-2xl items-center justify-center border-l border-outline-variant bg-surface">
+          <span className="inline-flex items-center gap-2 text-sm text-on-surface-variant">
+            <LoaderCircle className="animate-spin" aria-hidden="true" size={16} />
+            Memuat detail pemeriksaan...
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (detailQuery.error || !detailQuery.data) {
+    return (
+      <div className="fixed inset-0 z-50 flex justify-end bg-on-background/35">
+        <div className="flex h-full w-full max-w-2xl flex-col items-center justify-center gap-4 border-l border-outline-variant bg-surface px-6 text-center">
+          <p role="alert" className="text-sm text-on-error-container">
+            Detail baris gagal dimuat. Periksa koneksi Supabase.
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-10 rounded-md border border-outline-variant px-4 text-sm text-on-surface-variant hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            Tutup
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <EntryDrawerForm
+      key={detailQuery.data.id}
+      period={period}
+      entry={detailQuery.data}
+      profile={profile}
+      controls={controls}
+      riskNames={riskNames}
+      employees={employees}
+      lookups={lookups}
+      onClose={onClose}
+      onSaved={onSaved}
+      onDeleted={onDeleted}
+    />
   );
 }

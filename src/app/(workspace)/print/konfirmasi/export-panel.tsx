@@ -5,6 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useMasterData } from "@/app/(workspace)/providers";
+import { jakartaPeriod, monthDate } from "@/lib/dates";
+import { fetchAllPages } from "@/lib/fetch-all";
 import type { KkpExportRow } from "@/lib/exportKkpExcel";
 import type { ParsedErSampleFile } from "@/lib/parseSampelEr";
 import { createClient } from "@/lib/supabase/client";
@@ -12,36 +14,18 @@ import { saveErSampleImport } from "../actions";
 
 type Feedback = { kind: "success" | "error"; message: string };
 
-function currentJakartaPeriod() {
-  const parts = new Intl.DateTimeFormat("en", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}`;
-}
-
 async function fetchAllExportRows(period: string): Promise<KkpExportRow[]> {
   const supabase = createClient();
-  const rows: KkpExportRow[] = [];
-  let offset = 0;
-
-  while (true) {
-    const { data, error } = await supabase
+  return fetchAllPages<KkpExportRow>((from, to) =>
+    supabase
       .from("v_kkp_export")
       .select("*")
-      .eq("periode_bulan", `${period}-01`)
+      .eq("periode_bulan", monthDate(period))
       .order("kode_kontrol")
       .order("nik_maker")
-      .range(offset, offset + 999);
-    if (error) throw new Error("Data KKP gagal dimuat dari Supabase.");
-
-    const page = (data ?? []) as KkpExportRow[];
-    rows.push(...page);
-    if (page.length < 1000) return rows;
-    offset += page.length;
-  }
+      .range(from, to),
+    "Data KKP gagal dimuat dari Supabase.",
+  );
 }
 
 export function ExportPanel() {
@@ -53,7 +37,7 @@ export function ExportPanel() {
   const period =
     selectedPeriod && /^\d{4}-(0[1-9]|1[0-2])$/.test(selectedPeriod)
       ? selectedPeriod
-      : currentJakartaPeriod();
+      : jakartaPeriod();
   const [file, setFile] = useState<File | null>(null);
   const [parsed, setParsed] = useState<ParsedErSampleFile | null>(null);
   const [importFeedback, setImportFeedback] = useState<Feedback | null>(null);

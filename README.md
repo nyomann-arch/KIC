@@ -51,11 +51,16 @@ memakai animasi mikro (transisi halaman, hover kartu, angka count-up) yang
 menghormati `prefers-reduced-motion`. Grafik dashboard dan pustaka Excel
 dimuat hanya pada route atau aksi yang membutuhkannya.
 
-Rencana pengembangan internal mencakup PWA yang dapat dipasang dengan
-notifikasi "Versi baru tersedia" dan tombol muat ulang manual (service worker
-Serwist, tanpa auto-reload dan tanpa meng-cache data terautentikasi), serta
-paket optimasi performa dan keamanan; rincian fase ada pada dokumentasi
-internal `docs/05-pwa-update-dan-optimasi.md`.
+Di luar cakupan milestone MVP, aplikasi sudah dipasang sebagai PWA yang
+dapat di-install dengan notifikasi "Versi baru tersedia" dan tombol muat
+ulang manual (service worker Serwist, tanpa auto-reload dan tanpa
+meng-cache dokumen/RSC/API/data terautentikasi), beserta paket optimasi:
+satu `queryKey` React Query bersama untuk `kkp_entries` satu periode dengan
+subset kolom per kebutuhan (list, metrik dashboard, dan detail penuh hanya
+saat drawer dibuka), `QueryProviders` tunggal di root layout, memoisasi
+turunan yang mahal, error/loading boundary per route, metadata per halaman,
+`reactCompiler`, dan security headers dasar. Rincian fase dan status ada
+pada dokumentasi internal `docs/05-pwa-update-dan-optimasi.md`.
 
 `npm test` menjalankan tes logika TypeScript/JavaScript; tes generator seed
 Python dijalankan terpisah dengan perintah `unittest` di atas.

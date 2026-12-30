@@ -2,9 +2,10 @@
 
 import { Printer } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMasterData } from "@/app/(workspace)/providers";
 import { DateField } from "@/components/date-field";
+import { jakartaDate, jakartaPeriod } from "@/lib/dates";
 import { SelectField } from "@/components/select-field";
 import {
   formatConfirmationDate,
@@ -12,6 +13,7 @@ import {
   getInspectionDateRange,
   type ConfirmationStatusFilter,
 } from "@/lib/konfirmasiPrint";
+import type { KkpEntryList } from "@/lib/kic-types";
 import { useKkpEntries } from "@/lib/use-kkp-entries";
 
 const statusFilters: ConfirmationStatusFilter[] = [
@@ -20,26 +22,7 @@ const statusFilters: ConfirmationStatusFilter[] = [
   "Closed",
 ];
 
-function currentJakartaDate() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}-${values.day}`;
-}
-
-function currentJakartaPeriod() {
-  const parts = new Intl.DateTimeFormat("en", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}`;
-}
+const emptyEntries: KkpEntryList[] = [];
 
 export function ConfirmationPreview() {
   const { data: masterData, error: masterError, isLoading: masterLoading } =
@@ -49,15 +32,21 @@ export function ConfirmationPreview() {
   const period =
     requestedPeriod && /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedPeriod)
       ? requestedPeriod
-      : currentJakartaPeriod();
+      : jakartaPeriod();
   const entriesQuery = useKkpEntries(period);
-  const entries = entriesQuery.data ?? [];
+  const entries = entriesQuery.data ?? emptyEntries;
   const [statusFilter, setStatusFilter] =
     useState<ConfirmationStatusFilter>("Semua temuan");
-  const [signatureDate, setSignatureDate] = useState(currentJakartaDate);
-  const rows = getConfirmationRows(entries, statusFilter);
-  const hasFindings = getConfirmationRows(entries, "Semua temuan").length > 0;
-  const dateRange = getInspectionDateRange(entries);
+  const [signatureDate, setSignatureDate] = useState(() => jakartaDate());
+  const rows = useMemo(
+    () => getConfirmationRows(entries, statusFilter),
+    [entries, statusFilter],
+  );
+  const hasFindings = useMemo(
+    () => getConfirmationRows(entries, "Semua temuan").length > 0,
+    [entries],
+  );
+  const dateRange = useMemo(() => getInspectionDateRange(entries), [entries]);
   const profile = masterData?.profile;
   const documentTitle = `KIC_Konfirmasi_${profile?.kode_cabang ?? "cabang"}_${period}`;
 

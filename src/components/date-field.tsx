@@ -3,6 +3,7 @@
 import * as Popover from "@radix-ui/react-popover";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState, type KeyboardEvent } from "react";
+import { jakartaDate, jakartaPeriod } from "@/lib/dates";
 
 const monthNames = [
   "Januari",
@@ -83,18 +84,11 @@ function formatMonth(value: string) {
 }
 
 function todayIsoDate() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}-${values.day}`;
+  return jakartaDate();
 }
 
 function currentJakartaMonth() {
-  return todayIsoDate().slice(0, 7);
+  return jakartaPeriod();
 }
 
 function inRange(iso: string, min?: string, max?: string) {

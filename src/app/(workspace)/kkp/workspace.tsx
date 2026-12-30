@@ -16,16 +16,24 @@ import {
   useMemo,
   useState,
 } from "react";
+import { ConfirmAction } from "@/components/confirm-action";
+import { monthDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";
 import { SelectField } from "@/components/select-field";
 import type {
   KkpEntry,
+  KkpEntryList,
   KkpStatus,
   ErSampleItem,
   MasterControl,
 } from "@/lib/kic-types";
 import { useMasterData } from "@/app/(workspace)/providers";
-import { kkpEntriesQueryKey, useKkpEntries } from "@/lib/use-kkp-entries";
+import {
+  kkpEntriesQueryKey,
+  kkpEntryDetailQueryKey,
+  toEntryList,
+  useKkpEntries,
+} from "@/lib/use-kkp-entries";
 import {
   createMonthlyDraft,
   markEntriesNihil,
@@ -57,7 +65,7 @@ const EntryDrawer = dynamic(
   },
 );
 
-const emptyEntries: KkpEntry[] = [];
+const emptyEntries: KkpEntryList[] = [];
 const emptyControls: MasterControl[] = [];
 
 async function loadErSamples(period: string): Promise<ErSampleItem[]> {
@@ -67,7 +75,7 @@ async function loadErSamples(period: string): Promise<ErSampleItem[]> {
     .select(
       "id, user_id, import_id, periode_bulan, raw_kode_er, kode_kontrol, jenis_er_sumber, kode_kantor, temuan_er, transaksi_er",
     )
-    .eq("periode_bulan", `${period}-01`)
+    .eq("periode_bulan", monthDate(period))
     .order("kode_kontrol");
   if (error) throw new Error("Referensi Sampel ER gagal dimuat.");
   return data;
@@ -78,10 +86,11 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("Semua status");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [editingEntry, setEditingEntry] = useState<KkpEntry | null | undefined>();
+  const [editingEntry, setEditingEntry] = useState<KkpEntryList | null | undefined>();
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [isCreatingDraft, setIsCreatingDraft] = useState(false);
   const [isMarkingNihil, setIsMarkingNihil] = useState(false);
+  const [confirmMarkNihil, setConfirmMarkNihil] = useState(false);
   const closeDrawer = useCallback(() => setEditingEntry(undefined), []);
   const { data: masterData, error: masterError, isLoading: masterLoading } =
     useMasterData();
@@ -166,9 +175,12 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
         setFeedback({ kind: "error", message: result.message });
         return;
       }
-      queryClient.setQueryData<KkpEntry[]>(
+      queryClient.setQueryData<KkpEntryList[]>(
         kkpEntriesQueryKey(period),
-        (current) => [...(current ?? []), ...result.data],
+        (current) => [
+          ...(current ?? []),
+          ...result.data.map(toEntryList),
+        ],
       );
       setFeedback({ kind: "success", message: result.message });
     } catch (error) {
@@ -187,34 +199,26 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
   async function handleMarkNihil() {
     const ids = eligibleIds.filter((id) => selectedIds.has(id));
     if (!ids.length) return;
+    setConfirmMarkNihil(false);
     const idsToUpdate = new Set(ids);
     setFeedback(null);
     setIsMarkingNihil(true);
     const queryKey = kkpEntriesQueryKey(period);
-    const previous = queryClient.getQueryData<KkpEntry[]>(queryKey);
+    const previous = queryClient.getQueryData<KkpEntryList[]>(queryKey);
 
-    queryClient.setQueryData<KkpEntry[]>(queryKey, (current) =>
+    queryClient.setQueryData<KkpEntryList[]>(queryKey, (current) =>
       current?.map((entry) =>
         idsToUpdate.has(entry.id)
           ? {
               ...entry,
-              status: "Nihil",
+              status: "Nihil" as const,
               jumlah_temuan: 0,
               pokok_temuan: "NIHIL",
-              nomor_kartu: null,
               criteria: null,
-              analisa_penyebab_kat: null,
               analisa_penyebab: null,
               usulan_perbaikan: null,
               tanggapan_agreed_action: null,
               target_date: null,
-              tanggal_closed: null,
-              kriteria_temuan: null,
-              risiko: null,
-              risk_name: null,
-              remarks: null,
-              link_bukti: null,
-              updated_at: new Date().toISOString(),
             }
           : entry,
       ),
@@ -227,8 +231,10 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
         setFeedback({ kind: "error", message: result.message });
         return;
       }
-      queryClient.setQueryData<KkpEntry[]>(queryKey, (current) => {
-        const updatedById = new Map(result.data.map((entry) => [entry.id, entry]));
+      queryClient.setQueryData<KkpEntryList[]>(queryKey, (current) => {
+        const updatedById = new Map(
+          result.data.map((entry) => [entry.id, toEntryList(entry)]),
+        );
         const previousById = new Map(
           (previous ?? []).map((entry) => [entry.id, entry]),
         );
@@ -257,25 +263,28 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
   }
 
   function handleSaved(entry: KkpEntry) {
-    queryClient.setQueryData<KkpEntry[]>(kkpEntriesQueryKey(period), (current) => {
+    const listEntry = toEntryList(entry);
+    queryClient.setQueryData<KkpEntryList[]>(kkpEntriesQueryKey(period), (current) => {
       const rows = current ?? [];
       const exists = rows.some((item) => item.id === entry.id);
       return exists
-        ? rows.map((item) => (item.id === entry.id ? entry : item))
-        : [...rows, entry].sort(
+        ? rows.map((item) => (item.id === entry.id ? listEntry : item))
+        : [...rows, listEntry].sort(
             (a, b) =>
               a.kode_kontrol.localeCompare(b.kode_kontrol) ||
               (a.nik_maker ?? "").localeCompare(b.nik_maker ?? ""),
           );
     });
+    queryClient.setQueryData(kkpEntryDetailQueryKey(entry.id), entry);
     setEditingEntry(undefined);
     setFeedback({ kind: "success", message: "Baris KKP berhasil disimpan." });
   }
 
   function handleDeleted(id: string) {
-    queryClient.setQueryData<KkpEntry[]>(kkpEntriesQueryKey(period), (current) =>
+    queryClient.setQueryData<KkpEntryList[]>(kkpEntriesQueryKey(period), (current) =>
       (current ?? []).filter((item) => item.id !== id),
     );
+    queryClient.removeQueries({ queryKey: kkpEntryDetailQueryKey(id) });
     setSelectedIds((current) => {
       if (!current.has(id)) return current;
       const next = new Set(current);
@@ -435,7 +444,7 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
         </label>
         <button
           type="button"
-          onClick={handleMarkNihil}
+          onClick={() => setConfirmMarkNihil(true)}
           disabled={
             isMarkingNihil ||
             !eligibleIds.some((id) => selectedIds.has(id))
@@ -451,6 +460,20 @@ export function KertasKerjaWorkspace({ period }: { period: string }) {
           {selectedIds.size > 0 && ` (${selectedIds.size})`}
         </button>
       </div>
+
+      {confirmMarkNihil && (
+        <div className="mt-3">
+          <ConfirmAction
+            message={`Tandai ${eligibleIds.filter((id) => selectedIds.has(id)).length} baris sebagai Nihil?`}
+            confirmLabel="Ya, tandai Nihil"
+            cancelLabel="Batal"
+            busy={isMarkingNihil}
+            busyLabel="Menandai..."
+            onConfirm={() => void handleMarkNihil()}
+            onCancel={() => setConfirmMarkNihil(false)}
+          />
+        </div>
+      )}
 
       <div className="table-scroll mt-2 border-y border-outline-variant">
         <table className="w-full min-w-[58rem] text-left text-sm">

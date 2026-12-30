@@ -4,7 +4,6 @@ import {
   filterOpenFollowUps,
   getAgingDays,
   getFindingGroups,
-  getJakartaDate,
   getOpenFollowUps,
   getStatusCounts,
 } from "../src/lib/dashboardMetrics.ts";
@@ -112,6 +111,3 @@ test("open follow-ups are ordered by inspection age and support aging and overdu
   assert.equal(getAgingDays("2026-12-27", "2026-12-26"), 0);
 });
 
-test("Jakarta date helper returns a date-only value", () => {
-  assert.equal(getJakartaDate(new Date("2026-12-26T17:30:00.000Z")), "2026-12-27");
-});

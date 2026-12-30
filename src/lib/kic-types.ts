@@ -106,3 +106,38 @@ export type ErSampleItem = {
   temuan_er: number;
   transaksi_er: number;
 };
+
+/**
+ * Subset minimal kolom untuk metrik dashboard (status counts, finding
+ * groups). Tidak menyertakan id/periode karena hanya digunakan untuk
+ * agregasi, bukan rendering.
+ */
+export type KkpEntryMetrics = Pick<
+  KkpEntry,
+  "kode_kontrol" | "nik_maker" | "nama_maker" | "jumlah_temuan" | "status"
+>;
+
+/**
+ * Subset kolom kkp_entries yang dibutuhkan list workspace, pratinjau
+ * konfirmasi, dan metrik dashboard. Kolom detail (nomor_kartu, remarks,
+ * link_bukti, dll.) hanya diambil saat drawer edit dibuka via
+ * useKkpEntryDetail.
+ */
+export type KkpEntryList = Pick<
+  KkpEntry,
+  | "id"
+  | "periode_bulan"
+  | "kode_kontrol"
+  | "tanggal_periksa"
+  | "nik_maker"
+  | "nama_maker"
+  | "realisasi_sample"
+  | "jumlah_temuan"
+  | "status"
+  | "pokok_temuan"
+  | "criteria"
+  | "analisa_penyebab"
+  | "usulan_perbaikan"
+  | "tanggapan_agreed_action"
+  | "target_date"
+>;

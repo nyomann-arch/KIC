@@ -13,15 +13,16 @@ import {
   formatDashboardDate,
   getAgingDays,
   getFindingGroups,
-  getJakartaDate,
   getOpenFollowUps,
   getStatusCounts,
   type AgingFilter,
   type DashboardEntry,
   type FindingGroupBy,
 } from "@/lib/dashboardMetrics";
-import type { KkpEntry } from "@/lib/kic-types";
-import { useKkpEntries } from "@/lib/use-kkp-entries";
+import { jakartaDate, jakartaPeriod } from "@/lib/dates";
+import type { KkpEntryMetrics } from "@/lib/kic-types";
+import { fetchAllPages } from "@/lib/fetch-all";
+import { useKkpEntriesMetrics } from "@/lib/use-kkp-entries";
 import { createClient } from "@/lib/supabase/client";
 
 const DashboardCharts = dynamic(
@@ -46,27 +47,20 @@ const DashboardCharts = dynamic(
 
 const dashboardColumns =
   "id, periode_bulan, kode_kontrol, tanggal_periksa, target_date, nik_maker, nama_maker, status, jumlah_temuan, pokok_temuan";
-const emptyEntries: KkpEntry[] = [];
+const emptyEntries: KkpEntryMetrics[] = [];
 
 async function fetchOpenFollowUps(): Promise<DashboardEntry[]> {
   const supabase = createClient();
-  const entries: DashboardEntry[] = [];
-  let offset = 0;
-
-  while (true) {
-    const { data, error } = await supabase
+  return fetchAllPages<DashboardEntry>((from, to) =>
+    supabase
       .from("kkp_entries")
       .select(dashboardColumns)
       .eq("status", "Open")
       .order("tanggal_periksa")
       .order("kode_kontrol")
-      .range(offset, offset + 999);
-    if (error) throw new Error("Daftar tindak lanjut Open gagal dimuat.");
-    const page = (data ?? []) as DashboardEntry[];
-    entries.push(...page);
-    if (page.length < 1000) return entries;
-    offset += page.length;
-  }
+      .range(from, to),
+    "Daftar tindak lanjut Open gagal dimuat.",
+  );
 }
 
 function useCountUp(target: number, active: boolean, duration = 700) {
@@ -103,16 +97,6 @@ const agingFilters: AgingFilter[] = [
   "Lewat target",
 ];
 
-function currentJakartaPeriod() {
-  const parts = new Intl.DateTimeFormat("en", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}`;
-}
-
 function formatPeriod(period: string) {
   const date = new Date(`${period}-01T00:00:00.000Z`);
   return new Intl.DateTimeFormat("id-ID", {
@@ -128,21 +112,21 @@ export function DashboardClient() {
   const period =
     requestedPeriod && /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedPeriod)
       ? requestedPeriod
-      : currentJakartaPeriod();
+      : jakartaPeriod();
   const { data: masterData } = useMasterData();
   const [findingGroupBy, setFindingGroupBy] = useState<FindingGroupBy>("Maker");
   const [agingFilter, setAgingFilter] = useState<AgingFilter>("Semua usia");
-  const periodQuery = useKkpEntries(period);
+  const periodQuery = useKkpEntriesMetrics(period);
   const openQuery = useQuery({
     queryKey: ["dashboard-open-follow-ups"],
     queryFn: fetchOpenFollowUps,
-    staleTime: 0,
+    staleTime: 45_000,
     gcTime: Infinity,
     retry: false,
     refetchOnWindowFocus: true,
   });
   const periodEntries = periodQuery.data ?? emptyEntries;
-  const today = getJakartaDate();
+  const today = jakartaDate();
   const statusCounts = useMemo(
     () => getStatusCounts(periodEntries),
     [periodEntries],
@@ -175,7 +159,10 @@ export function DashboardClient() {
   const completedPercent = periodEntries.length
     ? Math.round((completedCount / periodEntries.length) * 100)
     : 0;
-  const overdueCount = filterOpenFollowUps(openFollowUps, "Lewat target", today).length;
+  const overdueCount = useMemo(
+    () => filterOpenFollowUps(openFollowUps, "Lewat target", today).length,
+    [openFollowUps, today],
+  );
   const oldestOpen = openFollowUps[0];
   const hasQueryError = periodQuery.error || openQuery.error;
 

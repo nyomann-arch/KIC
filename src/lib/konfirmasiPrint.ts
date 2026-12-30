@@ -1,9 +1,9 @@
-import type { KkpEntry, KkpStatus } from "@/lib/kic-types";
+import type { KkpEntryList, KkpStatus } from "@/lib/kic-types";
 
 export type ConfirmationStatusFilter = "Semua temuan" | "Open" | "Closed";
 
 export type ConfirmationRow = Pick<
-  KkpEntry,
+  KkpEntryList,
   | "id"
   | "status"
   | "pokok_temuan"
@@ -42,7 +42,7 @@ function parseIsoDate(value: string) {
 }
 
 export function getConfirmationRows(
-  entries: KkpEntry[],
+  entries: KkpEntryList[],
   statusFilter: ConfirmationStatusFilter,
 ): ConfirmationRow[] {
   return entries
@@ -58,7 +58,7 @@ export function getConfirmationRows(
     );
 }
 
-export function getInspectionDateRange(entries: KkpEntry[]) {
+export function getInspectionDateRange(entries: KkpEntryList[]) {
   let start: string | null = null;
   let end: string | null = null;
   for (const entry of entries) {
